@@ -1,0 +1,7 @@
+# Pinned for reproducibility: rustc 1.102.0-nightly (6181cc4f0 2026-11-28),
+# commit 6181cc4f077f1a16ce605e297173b01c6ddff553. QNX 8.0 targets
+# (aarch64-unknown-qnx) are Tier 3, hence nightly + rust-src for -Zbuild-std.
+[toolchain]
+channel = "nightly-2026-11-29"
+components = ["rust-src", "clippy", "rustfmt"]
+profile = "minimal"

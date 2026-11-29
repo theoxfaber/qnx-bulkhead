@@ -53,6 +53,34 @@ const fn nfuncs<T>() -> c_uint {
     ((size_of::<T>() - size_of::<c_uint>()) / size_of::<*const ()>()) as c_uint
 }
 
+/// `_IO_READ_GET_NBYTES(msg)` (sys/iofunc.h:231, 64-bit size_t branch):
+/// the low 32 bits, plus `nbytes_hi << 32` when the message is `_IO_READ64`.
+unsafe fn read_nbytes(msg: *const ffi::io_read_t) -> u64 {
+    // SAFETY: caller passes the framework's message; `i` and `i64_` overlap
+    // by design (sys/iomsg.h:462), and `i64_` is only read for _IO_READ64.
+    unsafe {
+        let lo = u64::from((*msg).i.nbytes);
+        if u32::from((*msg).i.type_) == ffi::_io__Uint16types__IO_READ64 {
+            lo | (u64::from((*msg).i64_.nbytes_hi) << 32)
+        } else {
+            lo
+        }
+    }
+}
+
+/// `_IO_WRITE_GET_NBYTES(msg)` (sys/iofunc.h:232), as for [`read_nbytes`].
+unsafe fn write_nbytes(msg: *const ffi::io_write_t) -> u64 {
+    // SAFETY: as for read_nbytes (sys/iomsg.h:427).
+    unsafe {
+        let lo = u64::from((*msg).i.nbytes);
+        if u32::from((*msg).i.type_) == ffi::_io__Uint16types__IO_WRITE64 {
+            lo | (u64::from((*msg).i64_.nbytes_hi) << 32)
+        } else {
+            lo
+        }
+    }
+}
+
 fn to_off_t(n: u64) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
@@ -83,8 +111,12 @@ impl<D: Device> Registration<D> {
                 nfuncs::<ffi::resmgr_io_funcs_t>(),
                 &mut i.io_funcs,
             );
+            // As in QNX's "Sample code for handling _IO_READ messages", the
+            // same handler serves both the 32- and 64-bit message forms.
             i.io_funcs.read = Some(io_read::<D>);
+            i.io_funcs.read64 = Some(io_read::<D>);
             i.io_funcs.write = Some(io_write::<D>);
+            i.io_funcs.write64 = Some(io_write::<D>);
             ffi::iofunc_attr_init_sized(
                 &mut i.attr,
                 ffi::S_IFCHR | perms,
@@ -193,7 +225,8 @@ unsafe extern "C" fn io_read<D: Device>(
             return libc::ENOSYS;
         }
         let inner = (*ocb).attr.cast::<Inner<D>>();
-        let want = ((*msg).i.nbytes as usize).min(MAX_IO);
+        let requested = read_nbytes(msg);
+        let want = usize::try_from(requested).unwrap_or(usize::MAX).min(MAX_IO);
         let offset = (*ocb).offset.max(0) as u64;
         let mut buf = vec![0u8; want];
 
@@ -203,7 +236,9 @@ unsafe extern "C" fn io_read<D: Device>(
             Err(_) => return libc::EIO,
         };
         (*ocb).offset += n as i64;
-        (*inner).attr.flags |= ffi::IOFUNC_ATTR_ATIME | ffi::IOFUNC_ATTR_DIRTY_TIME;
+        if requested > 0 {
+            (*inner).attr.flags |= ffi::IOFUNC_ATTR_ATIME | ffi::IOFUNC_ATTR_DIRTY_TIME;
+        }
         // If the client vanished meanwhile there is nobody to report to.
         let _ = sys::MsgReply_r((*ctp).rcvid, n as c_long, buf.as_ptr().cast(), n);
         RESMGR_NOREPLY
@@ -226,7 +261,17 @@ unsafe extern "C" fn io_write<D: Device>(
         {
             return libc::ENOSYS;
         }
-        let take = ((*msg).i.nbytes as usize).min(MAX_IO);
+        let nbytes = write_nbytes(msg);
+        // As in QNX's "Sample code for handling _IO_WRITE messages": reject a
+        // write that claims more bytes than the client's message carries.
+        let carried = usize::try_from((*ctp).info.srcmsglen)
+            .unwrap_or(0)
+            .saturating_sub((*ctp).offset)
+            .saturating_sub(size_of::<ffi::io_write_t>());
+        if nbytes > carried as u64 {
+            return libc::EBADMSG;
+        }
+        let take = usize::try_from(nbytes).unwrap_or(usize::MAX).min(MAX_IO);
         let mut data = vec![0u8; take];
         // The payload follows the io_write_t header in the client's message.
         let got = ffi::resmgr_msgget(

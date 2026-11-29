@@ -20,6 +20,7 @@ step 'kill -0 '$SRV' && echo "server pid '$SRV' still running"'
 step 'cat /dev/rustecho'
 step 'echo "still alive after panic" > /dev/rustecho && cat /dev/rustecho'
 step './client-check "size check"'
+step './client-check --raw'
 kill $SRV; sleep 1
 step 'ls -l /dev/rustecho'
 echo; echo "===== server stderr (/tmp/rustecho.log)"; cat /tmp/rustecho.log

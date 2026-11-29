@@ -23,7 +23,7 @@ USER ${USER_NAME}
 WORKDIR /home/${USER_NAME}
 
 # Rust: QNX 8.0 targets are Tier 3 upstream, so nightly + rust-src (-Zbuild-std).
-RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly \
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly-2026-11-29 \
         --component rust-src --component clippy --component rustfmt
 ENV PATH=/home/${USER_NAME}/.cargo/bin:${PATH}
 # bindgen generates src/sys/resmgr_aarch64.rs from the SDP headers (bindgen/generate.sh).
