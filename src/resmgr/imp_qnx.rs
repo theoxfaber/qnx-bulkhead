@@ -14,6 +14,8 @@ const EOK: c_int = 0;
 const RESMGR_NOREPLY: c_int = c_int::MIN;
 /// `_RESMGR_DETACH_ALL` (sys/resmgr.h:235).
 const RESMGR_DETACH_ALL: c_uint = 0;
+/// `_RESMGR_FLAG_SELF` (sys/resmgr.h:228): allow resolving names to itself.
+const RESMGR_FLAG_SELF: c_uint = 0x0200;
 /// Largest single read/write served; larger requests are answered partially,
 /// which POSIX read()/write() callers already handle.
 const MAX_IO: usize = 64 * 1024;
@@ -86,7 +88,7 @@ fn to_off_t(n: u64) -> i64 {
 }
 
 impl<D: Device> Registration<D> {
-    pub(super) fn attach(path: &str, perms: u32, device: D) -> Result<Self> {
+    pub(super) fn attach(path: &str, perms: u32, allow_self: bool, device: D) -> Result<Self> {
         let cpath = CString::new(path).map_err(|_| Errno::new(libc::EINVAL))?;
 
         // SAFETY: the three C structs are plain data (integers, pointers,
@@ -137,7 +139,7 @@ impl<D: Device> Registration<D> {
                 ptr::null_mut(),
                 cpath.as_ptr(),
                 ffi::_file_type__FTYPE_ANY,
-                0,
+                if allow_self { RESMGR_FLAG_SELF } else { 0 },
                 &i.connect_funcs,
                 &i.io_funcs,
                 &mut i.attr,

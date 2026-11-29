@@ -10,7 +10,7 @@ pub(super) struct Registration<D: Device> {
 }
 
 impl<D: Device> Registration<D> {
-    pub(super) fn attach(_path: &str, _perms: u32, _device: D) -> Result<Self> {
+    pub(super) fn attach(_path: &str, _perms: u32, _allow_self: bool, _device: D) -> Result<Self> {
         Err(Errno::new(libc::ENOSYS))
     }
 

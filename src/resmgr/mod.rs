@@ -120,6 +120,7 @@ pub trait Device: 'static {
 pub struct Builder {
     path: String,
     permissions: u32,
+    allow_self: bool,
 }
 
 /// A registered path served by a [`Device`].
@@ -136,6 +137,7 @@ impl Builder {
         Builder {
             path: path.into(),
             permissions: 0o666,
+            allow_self: false,
         }
     }
 
@@ -145,13 +147,31 @@ impl Builder {
         self
     }
 
+    /// Lets this process open its own path (`_RESMGR_FLAG_SELF`). Off by
+    /// default: QNX then skips this server when *this* process resolves the
+    /// path, so `open` here returns `ENOENT` while other processes see it.
+    ///
+    /// **Deadlock caution (from QNX's `resmgr_attach` docs):** with this on,
+    /// a `Device` method that does I/O on its own path waits for itself, since
+    /// the dispatch loop is single-threaded. Only open the path from threads
+    /// other than the one running [`ResourceManager::run`].
+    pub fn allow_self_resolution(mut self, allow: bool) -> Self {
+        self.allow_self = allow;
+        self
+    }
+
     /// Registers the path in the pathname space and returns the manager.
     ///
     /// Requires the `PROCMGR_AID_PATHSPACE` ability (root, by default).
     /// Returns `EINVAL` if the path contains a NUL byte.
     pub fn attach<D: Device>(self, device: D) -> Result<ResourceManager<D>> {
         Ok(ResourceManager {
-            inner: imp::Registration::attach(&self.path, self.permissions, device)?,
+            inner: imp::Registration::attach(
+                &self.path,
+                self.permissions,
+                self.allow_self,
+                device,
+            )?,
         })
     }
 }
