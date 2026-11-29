@@ -26,11 +26,18 @@ run() {
 }
 
 run -version
+run -testConnections
 run -syncLicenseKeys
-run -activateAll
 run -listLicenseKeys
-run -installBaseline com.qnx.qnx800 -destination "$HOME/qnx800"
+if [ -z "$(ls -A "$HOME/.qnx/license" 2>/dev/null)" ]; then
+    echo "STOP: no licence keys on this myQNX account yet." | tee -a "$LOG"
+    echo "Check myQNX > License Manager: QNX Everywhere must show as deployed to you." | tee -a "$LOG"
+    exit 2
+fi
+run -activateAll
+run -mirror                     # download package catalogue (required before install)
 run -listQuery qemu
 run -listQuery rust
+run -installBaseline com.qnx.qnx800 -destination "$HOME/qnx800"
 run -listInstalledRoots
 echo "Done. Log: ~/qnx-qsc/qsc-setup.log (on the Mac)"
