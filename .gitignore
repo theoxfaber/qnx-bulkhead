@@ -11,3 +11,5 @@ Cargo.lock.bak
 # Pi 4 board-model stretch goal: third-party BSP clone and build outputs
 /pi4/bsp-src/
 /pi4/out/
+/video/out/
+__pycache__/

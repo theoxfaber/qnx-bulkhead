@@ -40,7 +40,7 @@ Upstream: [rust-lang/libc#5552](https://github.com/rust-lang/libc/issues/5552), 
 
 | What | Code | Output (`phase2/demo-output.txt`) |
 | :--- | :--- | :--- |
-| Path registered as a char device, mode 0644 | `Registration::attach` → `iofunc_attr_init_sized(S_IFCHR \| perms)`, `resmgr_attach` [src/resmgr/imp_qnx.rs:122](src/resmgr/imp_qnx.rs#L122), [:135](src/resmgr/imp_qnx.rs#L135) | L10 `crw-r--r--  1 root root 0,   1 2026-11-29 22:22 /dev/rustecho` |
+| Path registered as a char device, mode 0644 | `Registration::attach` → `iofunc_attr_init_sized(S_IFCHR \| perms)`, `resmgr_attach` [src/resmgr/imp_qnx.rs:122](src/resmgr/imp_qnx.rs#L122), [:135](src/resmgr/imp_qnx.rs#L135) | L10 `crw-r--r--  1 root root 0,   1 … /dev/rustecho` |
 | `write()` / `read()` reach Rust | `io_write` [imp_qnx.rs:249](src/resmgr/imp_qnx.rs#L249), `io_read` [:210](src/resmgr/imp_qnx.rs#L210) | L13 `$ echo "hello from rust" > /dev/rustecho` · L17 `hello from rust` · L81 `rustecho: write offset   0 <- 16 bytes (size now 16)` |
 | `O_APPEND` | `io_write`, [imp_qnx.rs:291](src/resmgr/imp_qnx.rs#L291) | L24–25 `hello from rust` / `appended line` · L84 `rustecho: write offset  16 <- 14 bytes (size now 30)` |
 | `stat()` size = `Device::size()` | `io_write` updates `attr.nbytes` | L64 `stat: st_size=24 mode=20644` · L66 `stat: st_size=10` |
@@ -67,8 +67,8 @@ in `examples/rustecho.rs`). Writes are re-checked by `iofunc_write_verify`
 | :--- | :--- | :--- |
 | Deliberate panic | [examples/rustecho.rs:36](examples/rustecho.rs#L36) | L90 `thread 'main' (1) panicked at examples/rustecho.rs:36:13:` · L91 `deliberate panic in Device::write (demo)` |
 | Caught at the C boundary → `EIO` | `catch_unwind` in `io_write` [imp_qnx.rs:299](src/resmgr/imp_qnx.rs#L299) | L46 `write("panic now"): -1, errno 5 (Input/output error)` |
-| Server still alive and serving | dispatch loop `run_once` [imp_qnx.rs:168](src/resmgr/imp_qnx.rs#L168) | L51 `server pid 16236565 still running` · L59–60 `still alive after panic` · L96 `rustecho: read  offset   0 -> 30 bytes` |
-| Same fault in the documented C pattern | [compare/c_echo.c](compare/c_echo.c) | `compare/compare-output.txt`: `write("panic now"): -1, errno 3 (No such process)` · `server 16580629 is gone` · `cat: /dev/c_echo: No such file or directory` |
+| Server still alive and serving | dispatch loop `run_once` [imp_qnx.rs:168](src/resmgr/imp_qnx.rs#L168) | L51 `server pid … still running` · L59–60 `still alive after panic` · L96 `rustecho: read  offset   0 -> 30 bytes` |
+| Same fault in the documented C pattern | [compare/c_echo.c](compare/c_echo.c) | `compare/compare-output.txt`: `write("panic now"): -1, errno 3 (No such process)` · `server … is gone` · `cat: /dev/c_echo: No such file or directory` |
 
 Line 41 (`$ echo "panic please" > /dev/rustecho`, then `[exit 1]` at L42) is the
 same fault via the shell, whose `echo` builtin doesn't print the error;
@@ -99,7 +99,7 @@ fails unless every binary ran and passed.
 
 | What | Output (`tests/on-target-output.txt`) |
 | :--- | :--- |
-| All pass | L36 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s` · L39 `# test binaries run: 2 of 2` · L40 `# overall: PASS` |
+| All pass | L36 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in …` · L39 `# test binaries run: 2 of 2` · L40 `# overall: PASS` |
 | Panic → EIO, keeps serving | L27 `test panicking_device_gives_eio_and_keeps_serving ... ok` |
 | 64-bit receive IDs | L28 `test receive_ids_use_the_upper_32_bits ... ok` |
 | Default config serves other processes (and not itself) | L20 `test default_config_serves_other_processes ... ok` · L19 `test default_config_is_invisible_to_its_own_process ... ok` |
@@ -113,8 +113,8 @@ board only, not hardware. Details: [pi4/README.md](pi4/README.md).
 | What | Output (`pi4/raspi4b-output.txt`) |
 | :--- | :--- |
 | QNX 8.0 on the board model | L6 `QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le` |
-| Tests | L16 `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s` · L35 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s` |
-| Panic → EIO, server keeps running | L59 `write("panic now"): -1, errno 5 (Input/output error)` · L61 `rustecho pid 106502 still running` |
+| Tests | L16 `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in …` · L35 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in …` |
+| Panic → EIO, server keeps running | L59 `write("panic now"): -1, errno 5 (Input/output error)` · L61 `rustecho pid … still running` |
 | Fault study, panic case | L65 `c_fault: server dead` · L68 `fault_device: server alive` |
 
 ## Scope (what is *not* claimed)

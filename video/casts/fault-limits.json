@@ -1,0 +1,32 @@
+{
+ "scene": "fault-limits",
+ "recorded_utc": "2026-11-29T22:50:55Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "/tmp/fault-probe write /dev/fault_rs stack_overflow",
+   "show": "/tmp/fault-probe write /dev/fault_rs stack_overflow",
+   "exit": 0,
+   "seconds": 0.31,
+   "output": [
+    [
+     0.307,
+     "write: errno 3 (No such process)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "sleep 1; kill -0 $(cat /tmp/fault_device.pid) 2>/dev/null && echo 'fault_device: still running' || echo 'fault_device: server is gone'",
+   "show": "sleep 1; kill -0 $(cat /tmp/fault_device.pid) 2>/dev/null && echo 'fault_device: still running' || echo 'fault_device: server is gone'",
+   "exit": 0,
+   "seconds": 1.303,
+   "output": [
+    [
+     1.302,
+     "fault_device: server is gone\r\n"
+    ]
+   ]
+  }
+ ]
+}

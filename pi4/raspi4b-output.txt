@@ -13,7 +13,7 @@ test error::tests::from_ret_does_not_overflow_on_extreme_values ... ok
 test error::tests::from_ret_maps_negative_to_errno ... ok
 test resmgr::imp::layout::layouts_match_qcc_on_target ... ok
 test sys::layout::struct_sizes_match_sdp_8_0_headers ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 === integration tests
 test append_goes_to_the_end ... ok
 test default_config_is_invisible_to_its_own_process ... ok
@@ -32,7 +32,7 @@ test small_receive_buffer_is_rejected_before_the_kernel ... ok
 test stat_reports_device_size_and_mode ... ok
 test write_claiming_more_than_it_carries_is_ebadmsg ... ok
 test write_then_read_back ... ok
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 === ping_pong
 main: channel 1 created
 main: connected, coid 0x40000001

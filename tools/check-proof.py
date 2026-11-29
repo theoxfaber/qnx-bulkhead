@@ -50,11 +50,11 @@ for line in proof.splitlines():
             print(f"MISMATCH {current} {ref}: `{text}`\n   file has: {candidates}")
     # comparison row: quotes after a `file`: prefix
     for f, rest in re.findall(r"`([\w/.-]+-output\.txt)`:\s*(.*)", out_cell):
-        body = open(f).read()
+        body_lines = open(f).read().splitlines()
         for text in re.findall(r"`([^`]+)`", rest):
             text = text.replace("\\|", "|")
             checked += 1
-            if text not in body:
+            if not any(text in line or matches(text, line) for line in body_lines):
                 fail += 1
                 print(f"MISSING in {f}: `{text}`")
 print(f"{checked} quotes checked, {fail} problems")

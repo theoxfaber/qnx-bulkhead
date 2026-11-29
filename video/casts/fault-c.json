@@ -1,0 +1,58 @@
+{
+ "scene": "fault-c",
+ "recorded_utc": "2026-11-29T22:50:50Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "cd /tmp && sh -c './c_fault /dev/fault_c 2>/dev/null </dev/null >/dev/null & echo $! > /tmp/c_fault.pid' && sleep 1 && echo \"started, pid $(cat /tmp/c_fault.pid)\"",
+   "show": "cd /tmp && sh -c './c_fault /dev/fault_c 2>/dev/null </dev/null >/dev/null & echo $! > /tmp/c_fault.pid' && sleep 1 && echo \"started, pid $(cat /tmp/c_fault.pid)\"",
+   "exit": 0,
+   "seconds": 1.298,
+   "output": [
+    [
+     1.296,
+     "started, pid 884758\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "/tmp/fault-probe write /dev/fault_c panic",
+   "show": "/tmp/fault-probe write /dev/fault_c panic",
+   "exit": 0,
+   "seconds": 0.322,
+   "output": [
+    [
+     0.319,
+     "write: errno 3 (No such process)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "sleep 1; kill -0 $(cat /tmp/c_fault.pid) 2>/dev/null && echo 'c_fault: still running' || echo 'c_fault: server is gone'",
+   "show": "sleep 1; kill -0 $(cat /tmp/c_fault.pid) 2>/dev/null && echo 'c_fault: still running' || echo 'c_fault: server is gone'",
+   "exit": 0,
+   "seconds": 1.312,
+   "output": [
+    [
+     1.31,
+     "c_fault: server is gone\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "/tmp/fault-probe read /dev/fault_c",
+   "show": "/tmp/fault-probe read /dev/fault_c",
+   "exit": 0,
+   "seconds": 0.256,
+   "output": [
+    [
+     0.254,
+     "open: errno 2 (No such file or directory)\r\n"
+    ]
+   ]
+  }
+ ]
+}
