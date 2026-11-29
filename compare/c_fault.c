@@ -79,7 +79,7 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) {
     else if (nbytes > total - off)
         nbytes = total - off;
     if (nbytes > 0)
-        SETIOV(ctp->iov, reply_text + off, nbytes);
+        SETIOV(ctp->iov, (void *)(reply_text + off), nbytes);
     ocb->offset += nbytes;
     _IO_SET_READ_NBYTES(ctp, nbytes);
     return _RESMGR_NPARTS(nbytes > 0 ? 1 : 0);

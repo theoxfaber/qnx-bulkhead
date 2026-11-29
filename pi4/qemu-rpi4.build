@@ -1,0 +1,85 @@
+###############################################################################
+# Minimal QNX 8.0 image for QEMU's Raspberry Pi 4 board model (-M raspi4b).
+# Derived from images/rpi4.build of github.com/qnx/bsp_raspberrypi-bcm2711-rpi4
+# (Apache-2.0); trimmed to what QEMU's board model emulates. No network:
+# the test binaries are in the image and report over the serial console.
+# Changes from the BSP file: no watchdog (-W / wdtkick), no PCI, USB, SD,
+# networking or SPI/I2C; console on UART0 (PL011 at 0xfe201000).
+###############################################################################
+[image=0x80000]
+[virtual=aarch64le,raw] boot = {
+    startup-bcm2711-rpi4 -v
+    PATH=/proc/boot:/bin:/usr/bin LD_LIBRARY_PATH=/proc/boot procnto-smp-instr -v
+}
+
+[+script] startup-script = {
+    SYSNAME=nto
+    TERM=qansi
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    pipe
+    slogger2
+    display_msg "qemu-rpi4: starting PL011 console driver (/dev/ser1)"
+    devc-serpl011 -b115200 -c48000000 -e -F -u1 0xfe201000,153
+    waitfor /dev/ser1
+    reopen /dev/ser1
+    display_msg "qemu-rpi4: console up"
+    ksh /proc/boot/run-demos.sh
+    [+session] ksh &
+}
+
+[type=link] /bin/sh=/proc/boot/ksh
+[type=link] /tmp=/dev/shmem
+[type=link] /dev/console=/dev/ser1
+
+# QNX runtime
+ldqnx-64.so.2
+libc.so.6
+libgcc_s.so.1
+libsocket.so.4
+libslog2.so.1
+libm.so.3
+libsecpol.so.1
+libfsnotify.so.1
+libz.so.2
+
+# QNX utilities used by the demos and tests
+ksh
+slogger2
+devc-serpl011
+pipe
+pidin
+on
+kill
+slay
+# cat, ls, sleep, uname, sed, rm, mkdir come from toybox (as in the BSP file)
+/usr/bin/toybox=toybox
+[type=link] /bin/cat=/usr/bin/toybox
+[type=link] /bin/ls=/usr/bin/toybox
+[type=link] /bin/sleep=/usr/bin/toybox
+[type=link] /bin/uname=/usr/bin/toybox
+[type=link] /bin/sed=/usr/bin/toybox
+[type=link] /bin/rm=/usr/bin/toybox
+[type=link] /bin/mkdir=/usr/bin/toybox
+[type=link] /bin/head=/usr/bin/toybox
+[type=link] /bin/grep=/usr/bin/toybox
+
+[uid=0 gid=0 perms=0644] /etc/passwd = {
+root:x:0:0:Superuser:/root:/bin/sh
+qnxuser:x:1000:1000:QNX User:/tmp:/bin/sh
+}
+[uid=0 gid=0 perms=0644] /etc/group = {
+root:x:0:root
+qnxuser:x:1000:
+}
+
+# qnx-bulkhead binaries (staged into pi4/out/bin by build-image.sh)
+[perms=0755] qnx_bulkhead-tests=out/bin/qnx_bulkhead-tests
+[perms=0755] on_target-tests=out/bin/on_target-tests
+[perms=0755] ping_pong=out/bin/ping_pong
+[perms=0755] rcvid_width=out/bin/rcvid_width
+[perms=0755] rustecho=out/bin/rustecho
+[perms=0755] fault_device=out/bin/fault_device
+[perms=0755] c_fault=out/bin/c_fault
+[perms=0755] fault-probe=out/bin/fault-probe
+[perms=0755] client-check=out/bin/client-check
+[perms=0755] run-demos.sh=./run-demos.sh

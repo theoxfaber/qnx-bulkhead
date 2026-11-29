@@ -104,9 +104,23 @@ fails unless every binary ran and passed.
 | 64-bit receive IDs | L28 `test receive_ids_use_the_upper_32_bits ... ok` |
 | Default config serves other processes (and not itself) | L20 `test default_config_serves_other_processes ... ok` · L19 `test default_config_is_invisible_to_its_own_process ... ok` |
 
+## 8. Same demos on QEMU's Raspberry Pi 4 board model (stretch goal)
+
+QEMU's Raspberry Pi 4 board model (`-M raspi4b`, emulated Cortex-A72), with
+QNX booted by the startup program of QNX's open-source Pi 4 BSP. Emulated
+board only, not hardware. Details: [pi4/README.md](pi4/README.md).
+
+| What | Output (`pi4/raspi4b-output.txt`) |
+| :--- | :--- |
+| QNX 8.0 on the board model | L6 `QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le` |
+| Tests | L16 `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s` · L35 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s` |
+| Panic → EIO, server keeps running | L59 `write("panic now"): -1, errno 5 (Input/output error)` · L61 `rustecho pid 106502 still running` |
+| Fault study, panic case | L65 `c_fault: server dead` · L68 `fault_device: server alive` |
+
 ## Scope (what is *not* claimed)
 
-- Verified on **QNX 8.0 aarch64le under QEMU** only. Resource-manager
+- Verified on **QNX 8.0 aarch64le under QEMU** only (`virt` board, plus QEMU's
+  Raspberry Pi 4 board model in section 8); no hardware. Resource-manager
   bindings are generated for aarch64le only; x86_64 has not been built or run.
 - No performance measurements.
 - Known issues: [README → Known issues](README.md#known-issues).

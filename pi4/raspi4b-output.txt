@@ -1,0 +1,117 @@
+# QEMU's Raspberry Pi 4 board model (qemu-system-aarch64 -M raspi4b), QEMU emulator version 11.0.1
+# image: pi4/out/qemu-rpi4.ifs; boot to END marker: 10s
+===== uart0.log
+qemu-rpi4: console up
+=== QB-PI4 BEGIN
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le
+CPU:AARCH64 Release:8.0.0  FreeMem:1947MB/2048MB BootTime:Jan 01 00:00:00 GMT 1970
+Processes: 7, Threads: 42
+Processor1: 1091555459 Cortex-A72 700MHz FPU 
+=== unit tests
+test error::tests::check_status_accepts_both_error_signs ... ok
+test error::tests::from_ret_does_not_overflow_on_extreme_values ... ok
+test error::tests::from_ret_maps_negative_to_errno ... ok
+test resmgr::imp::layout::layouts_match_qcc_on_target ... ok
+test sys::layout::struct_sizes_match_sdp_8_0_headers ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+=== integration tests
+test append_goes_to_the_end ... ok
+test default_config_is_invisible_to_its_own_process ... ok
+test default_config_serves_other_processes ... ok
+test dropped_reply_token_answers_eio ... ok
+test dropping_the_manager_removes_the_path ... ok
+test error_reply_reaches_client ... ok
+test io_write64_and_io_read64_reach_the_device ... ok
+test large_message_is_read_with_read_at ... ok
+test non_owner_can_read_but_not_write_0644 ... ok
+test panicking_device_gives_eio_and_keeps_serving ... ok
+test receive_ids_use_the_upper_32_bits ... ok
+test seek_then_read_uses_the_offset ... ok
+test send_receive_reply_round_trip ... ok
+test small_receive_buffer_is_rejected_before_the_kernel ... ok
+test stat_reports_device_size_and_mode ... ok
+test write_claiming_more_than_it_carries_is_ebadmsg ... ok
+test write_then_read_back ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+=== ping_pong
+main: channel 1 created
+main: connected, coid 0x40000001
+server: round 1: 4 of 4 bytes from pid 90118, rcvid 0x4000000100000001
+client: round 1: status 42, reply "pong"
+server: round 2: 64 of 200 bytes from pid 90118, rcvid 0x4001000100000001
+server: read_at fetched 200 bytes, byte sum 19900
+client: round 2: server summed 19900, expected 19900, match: true
+server: round 3: 11 of 11 bytes from pid 90118, rcvid 0x4002000100000001
+client: round 3: error as expected: Errno(1) (EPERM = 1)
+server: round 4: 9 of 9 bytes from pid 90118, rcvid 0x4003000100000001
+server: dropping ReplyToken without replying
+client: round 4: error as expected: Errno(5) (EIO = 5)
+main: all 4 rounds done
+=== rcvid_width
+rcvid via SDP 8.0 header type (i64):   4611686022722355201  0x4000000100000001
+rcvid via libc 0.2.191 type (c_int):                     1  0x0000000000000001
+fits in i32: false
+upper 32 bits lost by libc's declaration: 0x40000001
+low 32 bits equal: true
+=== rustecho
+hello from QEMU's Raspberry Pi 4 board model
+stat: st_size=45 mode=20644
+write("panic now"): -1, errno 5 (Input/output error)
+stat: st_size=45
+rustecho pid 106502 still running
+hello from QEMU's Raspberry Pi 4 board model
+=== fault study (panic)
+c_fault: write: errno 3 (No such process)
+c_fault: server dead
+c_fault: second client: open: errno 2 (No such file or directory)
+fault_device: write: errno 5 (Input/output error)
+fault_device: server alive
+fault_device: second client: read: ok "ok"
+=== QB-PI4 END
+# ===== uart1.log
+Hypervisor support disabled
+MMU: 16-bit ASID 44-bit PA TCR_EL1=00000014b5183519
+GICv2: 224 interrupts
+GICv2: routing SPIs to gic cpu 0
+cpu0: MPIDR=0000000080000000
+cpu0: MIDR=410fd083 Cortex-A72 r0p3
+cpu0: DCZID_EL0=0x00000004 (64 bytes)
+cpu0: CWG=4 ERG=4 Dminline=4 Iminline=4 PIPT
+cpu0: CLIDR=a200023 LoUU=1 LoC=2 LoUIS=1
+cpu0: L1 Icache 48K linesz=64 set/way=256/3
+cpu0: L1 Dcache 32K linesz=64 set/way=128/4
+cpu0: L2 Unified 1024K linesz=64 set/way=1024/16
+cpu0: GICv2 cpu interface 0
+Loading IFS...done
+cpu1: MPIDR=0000000080000001
+cpu1: MIDR=410fd083 Cortex-A72 r0p3
+cpu1: DCZID_EL0=0x00000004 (64 bytes)
+cpu1: CWG=4 ERG=4 Dminline=4 Iminline=4 PIPT
+cpu1: CLIDR=a200023 LoUU=1 LoC=2 LoUIS=1
+cpu1: L1 Icache 48K linesz=64 set/way=256/3
+cpu1: L1 Dcache 32K linesz=64 set/way=128/4
+cpu1: L2 Unified 1024K linesz=64 set/way=1024/16
+cpu1: GICv2 cpu interface 1
+cpu2: MPIDR=0000000080000002
+cpu2: MIDR=410fd083 Cortex-A72 r0p3
+cpu2: DCZID_EL0=0x00000004 (64 bytes)
+cpu2: CWG=4 ERG=4 Dminline=4 Iminline=4 PIPT
+cpu2: CLIDR=a200023 LoUU=1 LoC=2 LoUIS=1
+cpu2: L1 Icache 48K linesz=64 set/way=256/3
+cpu2: L1 Dcache 32K linesz=64 set/way=128/4
+cpu2: L2 Unified 1024K linesz=64 set/way=1024/16
+cpu2: GICv2 cpu interface 2
+cpu3: MPIDR=0000000080000003
+cpu3: MIDR=410fd083 Cortex-A72 r0p3
+cpu3: DCZID_EL0=0x00000004 (64 bytes)
+cpu3: CWG=4 ERG=4 Dminline=4 Iminline=4 PIPT
+cpu3: CLIDR=a200023 LoUU=1 LoC=2 LoUIS=1
+cpu3: L1 Icache 48K linesz=64 set/way=256/3
+cpu3: L1 Dcache 32K linesz=64 set/way=128/4
+cpu3: L2 Unified 1024K linesz=64 set/way=1024/16
+cpu3: GICv2 cpu interface 3
+
+System page at phys:0000000000015000 user:ffffff8040208000 kern:ffffff8040204000
+Starting next program at vffffff80600714d0
+syspage::hypinfo::flags=0x00000000
+qemu-rpi4: starting PL011 console driver (/dev/ser1)

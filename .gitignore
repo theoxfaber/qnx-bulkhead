@@ -7,3 +7,7 @@ Cargo.lock.bak
 *.vmdk
 *.qcow2
 /phase1/*/target/
+
+# Pi 4 board-model stretch goal: third-party BSP clone and build outputs
+/pi4/bsp-src/
+/pi4/out/

@@ -52,6 +52,9 @@ target (including QNX x86_64, untested) `resmgr::Builder::attach` returns
 - **Upstream Rust on QNX 8.0 aarch64:** `aarch64-unknown-qnx`, pinned
   nightly, `-Zbuild-std`, crates.io `libc` 0.2.191, from an Apple Silicon Mac
   ([docs/apple-silicon-guide.md](docs/apple-silicon-guide.md)).
+- **QEMU's Raspberry Pi 4 board model:** the same tests and demos also pass on
+  `-M raspi4b` (emulated Cortex-A72), booted with QNX's open-source Pi 4 BSP
+  startup ([pi4/README.md](pi4/README.md)). Emulated board only, no hardware.
 - **For judges:** [PROOF.md](PROOF.md) maps each claim to the code and the
   verbatim on-target output line; `python3 tools/check-proof.py` re-checks
   all 58 quotes.
