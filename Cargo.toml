@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
-description = "Safe Rust bindings for QNX OS 8.0 message passing (MsgSend/MsgReceive/MsgReply) and resource managers"
+description = "Safe Rust bindings for QNX OS 8.0 message passing (MsgSend/MsgReceive/MsgReply) and resource managers (resmgr: aarch64le only, verified on QNX 8.0 under QEMU)"
 keywords = ["qnx", "ipc", "resmgr", "rtos", "microkernel"]
 categories = ["os", "api-bindings", "embedded"]
 readme = "README.md"
@@ -16,7 +16,7 @@ readme = "README.md"
 libc = "0.2.191"
 
 [package.metadata.docs.rs]
-targets = ["aarch64-unknown-qnx", "x86_64-pc-qnx"]
+targets = ["aarch64-unknown-qnx"]
 
 [[example]]
 name = "ping_pong"

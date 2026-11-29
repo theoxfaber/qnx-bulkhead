@@ -8,7 +8,7 @@ FROM ubuntu:24.04
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl file git python3 xz-utils bc rsync \
-        openssh-client sudo less \
+        openssh-client sudo less libclang-dev clang \
     && rm -rf /var/lib/apt/lists/*
 
 ARG USER_NAME
@@ -26,6 +26,8 @@ WORKDIR /home/${USER_NAME}
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly \
         --component rust-src --component clippy --component rustfmt
 ENV PATH=/home/${USER_NAME}/.cargo/bin:${PATH}
+# bindgen generates src/sys/resmgr_aarch64.rs from the SDP headers (bindgen/generate.sh).
+RUN cargo install bindgen-cli --locked --version 0.73.2
 
 # Load the SDP environment in every interactive shell when it is mounted.
 RUN echo '[ -f "$HOME/qnx800/qnxsdp-env.sh" ] && source "$HOME/qnx800/qnxsdp-env.sh" >/dev/null' >> ~/.bashrc

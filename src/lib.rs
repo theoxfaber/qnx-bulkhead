@@ -30,11 +30,13 @@
 //!
 //! # Status
 //!
-//! [`channel`] and [`connection`] are implemented and exercised on QNX 8.0
-//! aarch64le (`examples/ping_pong.rs`). [`resmgr`] is still a design
-//! (`todo!()` bodies). On non-QNX hosts every kernel call fails with
-//! `ENOSYS`, so the crate builds for docs and unit tests but never pretends
-//! to work.
+//! Verified on **QNX 8.0 aarch64le under QEMU** only:
+//! [`channel`] and [`connection`] (`examples/ping_pong.rs`) and [`resmgr`]
+//! (`examples/rustecho.rs`). The resource-manager bindings are generated for
+//! aarch64le only; elsewhere, including QNX x86_64 (untested),
+//! `resmgr::Builder::attach` returns `ENOSYS`. On non-QNX hosts every kernel
+//! call fails with `ENOSYS`, so the crate builds for docs and unit tests but
+//! never pretends to work.
 //!
 //! [`libc`]: https://docs.rs/libc
 

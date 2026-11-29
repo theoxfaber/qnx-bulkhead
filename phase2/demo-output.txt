@@ -1,0 +1,96 @@
+    Finished `release` profile [optimized] target(s) in 0.58s
+===== unit tests
+test error::tests::check_status_accepts_both_error_signs ... ok
+test error::tests::from_ret_does_not_overflow_on_extreme_values ... ok
+test error::tests::from_ret_maps_negative_to_errno ... ok
+test resmgr::imp::layout::layouts_match_qcc_on_target ... ok
+test sys::layout::struct_sizes_match_sdp_8_0_headers ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+$ ls -l /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 20:09 /dev/rustecho
+[exit 0]
+
+$ echo "hello from rust" > /dev/rustecho
+[exit 0]
+
+$ cat /dev/rustecho
+hello from rust
+[exit 0]
+
+$ echo "appended line" >> /dev/rustecho
+[exit 0]
+
+$ cat /dev/rustecho
+hello from rust
+appended line
+[exit 0]
+
+$ ls -l /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 20:09 /dev/rustecho
+[exit 0]
+
+$ on -u qnxuser cat /dev/rustecho
+hello from rust
+appended line
+[exit 0]
+
+$ on -u qnxuser sh -c "echo intruder > /dev/rustecho"
+sh: cannot create /dev/rustecho: Permission denied
+[exit 1]
+
+$ echo "panic please" > /dev/rustecho
+[exit 1]
+
+$ ./client-check "panic now"
+stat: st_size=30 mode=20644
+write("panic now"): -1, errno 5 (Input/output error)
+stat: st_size=30
+[exit 0]
+
+$ kill -0 2420757 && echo "server pid 2420757 still running"
+server pid 2420757 still running
+[exit 0]
+
+$ cat /dev/rustecho
+hello from rust
+appended line
+[exit 0]
+
+$ echo "still alive after panic" > /dev/rustecho && cat /dev/rustecho
+still alive after panic
+[exit 0]
+
+$ ./client-check "size check"
+stat: st_size=24 mode=20644
+write("size check"): 10 bytes
+stat: st_size=10
+[exit 0]
+
+$ ls -l /dev/rustecho
+ls: /dev/rustecho: No such file or directory
+[exit 1]
+
+===== server stderr (/tmp/rustecho.log)
+rustecho: serving /dev/rustecho (pid 2420757)
+rustecho: write offset   0 <- 16 bytes (size now 16)
+rustecho: read  offset   0 -> 16 bytes
+rustecho: read  offset  16 -> 0 bytes
+rustecho: write offset  16 <- 14 bytes (size now 30)
+rustecho: read  offset   0 -> 30 bytes
+rustecho: read  offset  30 -> 0 bytes
+rustecho: read  offset   0 -> 30 bytes
+rustecho: read  offset  30 -> 0 bytes
+
+thread 'main' (1) panicked at examples/rustecho.rs:36:13:
+deliberate panic in Device::write (demo)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'main' (1) panicked at examples/rustecho.rs:36:13:
+deliberate panic in Device::write (demo)
+rustecho: read  offset   0 -> 30 bytes
+rustecho: read  offset  30 -> 0 bytes
+rustecho: write offset   0 <- 24 bytes (size now 24)
+rustecho: read  offset   0 -> 24 bytes
+rustecho: read  offset  24 -> 0 bytes
+rustecho: write offset   0 <- 10 bytes (size now 10)

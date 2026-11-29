@@ -95,3 +95,22 @@ TCG aarch64-on-aarch64 boots in seconds and is ample for IPC work.
 | `ConnectDetach_r` | `+EINVAL` (22) |
 
 `Errno::check_status` treats any non-zero `EOK`-style return as an error.
+
+## Resource-manager bindings (verified 2026-11-30)
+
+`bindgen/generate.sh` (bindgen-cli 0.73.2, Ubuntu clang 18.1.3, in qnx-build).
+
+First attempt failed on the SDP headers:
+
+```
+sys/compiler_gnu.h:60:3: error: Endian not defined
+sys/platform.h:428:3: error: not configured for target
+stdint.h:49:9: error: unknown type name '_Intleast8t'   (… cascade)
+```
+
+Cause: clang 18 with `--target=aarch64-unknown-nto-qnx8.0.0` does not
+predefine the macros QNX's gcc does. Fix: pass the values reported by
+`qcc -Vgcc_ntoaarch64le -dM -E` (`__QNXNTO__=1 __QNX__=800 __LITTLEENDIAN__=1
+__unix__ __unix __ELF__`). The resulting layouts were then checked against
+`qcc` on the target (`phase1/resmgr-layout.c`); all sizes/offsets used match.
+Generated for **aarch64le only**; x86_64 has not been generated or run.

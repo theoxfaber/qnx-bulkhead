@@ -27,15 +27,17 @@ on the system are served by Rust code.
 
 ## Status
 
-> Message passing works on QNX 8.0 (aarch64le, QEMU). The resource-manager
-> layer is still a design (`todo!()` bodies). This section is updated only
-> with results we have actually observed.
+> Message passing and resource managers work on **QNX 8.0 aarch64le under
+> QEMU**. That is the only configuration that has been run. The
+> resource-manager bindings are generated for aarch64le only; on any other
+> target (including QNX x86_64, untested) `Builder::attach` returns `ENOSYS`.
+> This section is updated only with results we have actually observed.
 
 | Milestone | Scope | State |
 | :--- | :--- | :--- |
 | **M0** Environment | SDP 8.0 on macOS via Docker, aarch64le QEMU target boots, C hello world runs | **done** |
 | **M1** Message passing | `Channel`, `Connection`, `ReplyToken`, receiving pulses; `examples/ping_pong` runs on target | **done** (pulse *sending* deferred, see below) |
-| **M2** Resource manager | `Builder`/`Device`/`ResourceManager`; `examples/rustecho` serves `/dev/rustecho` | designed |
+| **M2** Resource manager | `Builder`/`Device`/`ResourceManager`; `examples/rustecho` serves `/dev/rustecho` | **done** (aarch64le) |
 | **M3** Polish | on-target test suite, benchmarks vs. C, docs, demo video | — |
 
 ### M1 on the target (real output, `phase1/run-on-target.sh`)
@@ -56,6 +58,75 @@ client: round 4: error as expected: Errno(5) (EIO = 5)
 main: all 4 rounds done
 ```
 
+### M2 on the target (real output, `phase2/run-on-target.sh`)
+
+`rustecho` runs as root and serves `/dev/rustecho` (mode 0644, owner root).
+Each command below is an ordinary shell command; its `open`/`read`/`write`
+became a QNX message to the Rust process. The transcript is copied verbatim
+from `phase2/demo-output.txt` (only the `[exit N]` lines are omitted). What
+it shows, in order:
+
+- `>` writes and `>>` appends (`O_APPEND`);
+- `qnxuser` can read (0644) but is refused write access by the iofunc
+  permission check;
+- `client-check` is `phase2/client-check.c`, which prints exactly what
+  `write()` returns. Writing `panic…` makes `Device::write` panic on purpose,
+  and the client gets `EIO` while the server keeps running and serving;
+- `stat()` reports `Device::size()` as `st_size`;
+- after the server exits, the path is gone.
+
+```
+$ ls -l /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 20:09 /dev/rustecho
+$ echo "hello from rust" > /dev/rustecho
+$ cat /dev/rustecho
+hello from rust
+$ echo "appended line" >> /dev/rustecho
+$ cat /dev/rustecho
+hello from rust
+appended line
+$ ls -l /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 20:09 /dev/rustecho
+$ on -u qnxuser cat /dev/rustecho
+hello from rust
+appended line
+$ on -u qnxuser sh -c "echo intruder > /dev/rustecho"
+sh: cannot create /dev/rustecho: Permission denied
+$ echo "panic please" > /dev/rustecho
+$ ./client-check "panic now"
+stat: st_size=30 mode=20644
+write("panic now"): -1, errno 5 (Input/output error)
+stat: st_size=30
+$ kill -0 2420757 && echo "server pid 2420757 still running"
+server pid 2420757 still running
+$ cat /dev/rustecho
+hello from rust
+appended line
+$ echo "still alive after panic" > /dev/rustecho && cat /dev/rustecho
+still alive after panic
+$ ./client-check "size check"
+stat: st_size=24 mode=20644
+write("size check"): 10 bytes
+stat: st_size=10
+$ ls -l /dev/rustecho
+ls: /dev/rustecho: No such file or directory
+```
+
+Server stderr around the panic: it's caught at the `extern "C"` boundary, and
+the next request is served normally.
+
+```
+thread 'main' (1) panicked at examples/rustecho.rs:36:13:
+deliberate panic in Device::write (demo)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+```
+
+The resource-manager bindings are generated with `bindgen` from the SDP 8.0
+headers (`bindgen/generate.sh`). Struct sizes and offsets are cross-checked
+against `qcc` on the target (`phase1/resmgr-layout.c`, and the
+`layouts_match_qcc_on_target` unit test that runs on QNX).
+
 ### QNX 8.0 receive IDs are 64-bit; `libc` truncates them
 
 `<sys/neutrino.h>` in SDP 8.0 has `typedef _Int64t rcvid_t;`, but `libc`
@@ -75,6 +146,20 @@ upstream as rust-lang/libc#5552 (fix: #5571). Until it ships, this crate
 declares the four receive-ID calls it uses with header-correct types in a
 private `sys` module.
 
+## Known issues
+
+- **`MsgSendPulse_r` value width.** SDP 8.0 declares
+  `MsgSendPulse_r(int coid, int priority, int code, long value)`, but `libc`
+  0.2.191 declares `value` as `c_int`. Neither rust-lang/libc#5571 (receive
+  IDs) nor #5783 (ionotify and pulse events) changes this declaration. This
+  crate therefore does not offer pulse *sending* yet; receiving pulses is
+  unaffected.
+- **aarch64le only for resource managers.** See Status.
+- **Single-threaded dispatch.** `ResourceManager::run` serves one request at a
+  time; a thread-pool variant is not implemented.
+- **Only `read`/`write` are customisable.** Other I/O messages (`stat`,
+  `lseek`, `devctl`, …) use the `iofunc_*_default` handlers.
+
 ## What makes it safe
 
 - **Ownership of kernel objects.** `Channel`, `Connection` and
@@ -82,9 +167,9 @@ private `sys` module.
 - **Reply exactly once.** Receiving a message yields a `ReplyToken` that
   `reply()` / `error()` consume. A token dropped unanswered replies `EIO`, so
   a bug or panic in the server can't leave a client blocked forever.
-- **Pinned C state.** The `iofunc_attr_t` and function tables the C library
-  holds pointers to live in one pinned heap block owned by `ResourceManager`,
-  so they can't move or be freed while registered.
+- **Stable C state.** The `iofunc_attr_t` and function tables the C library
+  holds pointers to live in one heap block owned by `ResourceManager`. It
+  never moves and is freed only after `resmgr_detach`.
 - **No unwinding into C.** Callback trampolines catch panics and return `EIO`.
 - **Errors as values.** All kernel calls use the `_r` variants; failures are
   `Errno`, never a hidden global.
@@ -97,13 +182,17 @@ src/
   channel.rs     server side: Channel, Received, Message, Pulse, ReplyToken
   connection.rs  client side: Connection (send)
   sys.rs         private FFI: libc + header-correct rcvid_t shim
-  resmgr.rs      Builder, Device trait, ResourceManager (design)
+  resmgr/        Builder, Device trait, ResourceManager
+    imp_qnx.rs   trampolines + dispatch loop (QNX aarch64le)
+    ffi_aarch64.rs  bindgen output (generated, aarch64le only)
 examples/
   ping_pong.rs   M1: Send/Receive/Reply, read_at, MsgError, drop-replies-EIO
   rcvid_width.rs evidence for libc#5552 on the target
-  rustecho.rs    M2: /dev/rustecho resource manager (design)
+  rustecho.rs    M2: /dev/rustecho resource manager
 phase0/          environment: container, QSC, QEMU image, boot, C hello
-phase1/          Rust hello, rcvid probe, ABI check, run-on-target.sh
+phase1/          Rust hello, rcvid probe, ABI/layout checks, run-on-target.sh
+phase2/          rustecho demo, client-check.c, run-on-target.sh, demo-output.txt
+bindgen/         wrapper.h + generate.sh for the resmgr bindings
 ```
 
 ## Building
