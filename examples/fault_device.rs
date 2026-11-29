@@ -6,8 +6,7 @@
 //! is compare/c_fault.c; the faults are matched one to one.
 //!
 //! Faults: panic, index_oob, none_unwrap, div_zero, int_overflow,
-//! stack_overflow, infinite_loop, null_deref (needs `unsafe` in Rust), oom;
-//! plus `oom_try`, the fallible-allocation mitigation.
+//! stack_overflow, infinite_loop, null_deref (needs `unsafe` in Rust), oom (+ oom_try).
 
 use qnx_bulkhead::resmgr::{Builder, Device};
 use qnx_bulkhead::Result;

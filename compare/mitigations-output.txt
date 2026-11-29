@@ -1,12 +1,12 @@
 # fault-study mitigations on QNX qnxrust 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le, 2026-11-29T22:31Z
 RESULT variant=rust fault=oom_try | client: write: errno 12 (Not enough memory) | server: alive | path: present | second client: read: ok "ok"
-    stderr: fault_device: serving /dev/fault_rs (pid 17539093)
+    stderr: fault_device: serving /dev/fault_rs (pid 17879061)
     stderr: fault_device: write "oom_try"
     stderr: fault_device: try_reserve_exact(64 GiB) failed
 RESULT variant=rust-overflow-checks fault=int_overflow | client: write: errno 5 (Input/output error) | server: alive | path: present | second client: read: ok "ok"
-    stderr: fault_device: serving /dev/fault_rsov (pid 17653781)
+    stderr: fault_device: serving /dev/fault_rsov (pid 17993749)
     stderr: fault_device: write "int_overflow"
     stderr: 
-    stderr: thread 'main' (1) panicked at examples/fault_device.rs:48:62:
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:47:62:
     stderr: attempt to add with overflow
     stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
