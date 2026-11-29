@@ -1,22 +1,26 @@
-# qnx-ipc
+# qnx-bulkhead
 
 Safe, idiomatic Rust for **QNX OS 8.0** native message passing and resource
 managers.
 
 QNX is a microkernel: drivers, filesystems and services are ordinary
 processes that talk through synchronous `MsgSend` / `MsgReceive` / `MsgReply`.
-Writing one of those services in Rust today means hand-written `unsafe` FFI,
-C callback tables, and manual lifetime tracking of pointers the C library keeps.
-This crate makes that safe:
+Written directly against the C API, such a service needs `unsafe` FFI, C
+callback tables, and manual tracking of pointers the C library keeps. This
+crate wraps that in safe Rust, built and verified on **QNX 8.0 aarch64le**
+with upstream Rust. It is not the only such project: see
+[PRIOR-ART.md](PRIOR-ART.md#4-existing-rust-work-on-qnx-native-ipc), which
+credits [jakethehoffer/qnx-ipc](https://github.com/jakethehoffer/qnx-ipc)
+(broader message-passing coverage, x86_64) and states the differences.
 
 ```rust
-use qnx_ipc::resmgr::{Builder, Device};
+use qnx_bulkhead::resmgr::{Builder, Device};
 
 struct Echo(Vec<u8>);
 
 impl Device for Echo {
-    fn read(&mut self, offset: u64, buf: &mut [u8]) -> qnx_ipc::Result<usize> { /* ... */ }
-    fn write(&mut self, offset: u64, data: &[u8]) -> qnx_ipc::Result<usize> { /* ... */ }
+    fn read(&mut self, offset: u64, buf: &mut [u8]) -> qnx_bulkhead::Result<usize> { /* ... */ }
+    fn write(&mut self, offset: u64, data: &[u8]) -> qnx_bulkhead::Result<usize> { /* ... */ }
 }
 
 Builder::new("/dev/rustecho").permissions(0o666).attach(Echo(vec![]))?.run()?;
@@ -171,7 +175,7 @@ every problem hit along the way: [ENVIRONMENT.md](ENVIRONMENT.md).
 myQNX login and the QNX EULA)
 
 ```sh
-git clone <this repo> qnx-ipc-rs && cd qnx-ipc-rs
+git clone <this repo> qnx-bulkhead && cd qnx-bulkhead
 docker/create-container.sh                 # build + start the qnx-build container
 docker/run.sh phase0/qsc-setup.sh          # QNX Software Center, licence, SDP 8.0 -> ~/qnx800
 docker/run.sh phase0/install-packages.sh   # QEMU virt BSP, virtio drivers, mkqnximage 0.6

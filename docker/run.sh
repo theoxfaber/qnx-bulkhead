@@ -8,5 +8,5 @@ set -euo pipefail
 [ $# -ge 1 ] || { echo "usage: $0 <repo-relative script> [args...]" >&2; exit 1; }
 TTY=(-i); [ -t 0 ] && [ -t 1 ] && TTY=(-it)
 exec docker exec "${TTY[@]}" qnx-build bash -c \
-    'source "$HOME/qnx800/qnxsdp-env.sh" >/dev/null 2>&1 || true; cd "$HOME/qnx-ipc-rs" && script=$1 && shift && exec bash "$script" "$@"' \
+    'source "$HOME/qnx800/qnxsdp-env.sh" >/dev/null 2>&1 || true; cd "$HOME/qnx-bulkhead" && script=$1 && shift && exec bash "$script" "$@"' \
     _ "$@"

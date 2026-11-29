@@ -25,7 +25,7 @@ docker/run.sh phase0/build-hello.sh            # qcc hello world
 phase0/qnx-ssh.sh --put phase0/out/hello-aarch64le && phase0/qnx-ssh.sh /tmp/hello-aarch64le
 ```
 
-> Don't write `docker exec qnx-build bash ~/qnx-ipc-rs/...`: the Mac's
+> Don't write `docker exec qnx-build bash ~/qnx-bulkhead/...`: the Mac's
 > shell expands `~` to `/Users/<you>` before Docker sees it. `docker/run.sh`
 > avoids that.
 

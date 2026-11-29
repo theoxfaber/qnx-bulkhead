@@ -10,15 +10,15 @@
 //!
 //! Run on the QNX target: `./ping_pong`
 
-use qnx_ipc::channel::{Channel, Received};
-use qnx_ipc::connection::Connection;
-use qnx_ipc::Errno;
+use qnx_bulkhead::channel::{Channel, Received};
+use qnx_bulkhead::connection::Connection;
+use qnx_bulkhead::Errno;
 use std::sync::Arc;
 use std::thread;
 
 const ROUNDS: usize = 4;
 
-fn server(channel: Arc<Channel>) -> qnx_ipc::Result<()> {
+fn server(channel: Arc<Channel>) -> qnx_bulkhead::Result<()> {
     let mut buf = [0u8; 64];
     for round in 1..=ROUNDS {
         let msg = match channel.receive(&mut buf)? {
@@ -54,7 +54,7 @@ fn server(channel: Arc<Channel>) -> qnx_ipc::Result<()> {
     Ok(())
 }
 
-fn main() -> qnx_ipc::Result<()> {
+fn main() -> qnx_bulkhead::Result<()> {
     let channel = Arc::new(Channel::new()?);
     println!("main: channel {} created", channel.id());
     let srv = {

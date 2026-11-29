@@ -15,7 +15,7 @@ docker create -it --name qnx-build --platform linux/amd64 \
     -v "$HOME/qnx800:/home/$(id -un)/qnx800" \
     -v "$HOME/.qnx:/home/$(id -un)/.qnx" \
     -v "$HOME/qnx-qsc:/home/$(id -un)/qnx-qsc" \
-    -v "$REPO:/home/$(id -un)/qnx-ipc-rs" \
+    -v "$REPO:/home/$(id -un)/qnx-bulkhead" \
     qnx800-lean
 docker start qnx-build
 echo "qnx-build is running. Shell: docker exec -it qnx-build bash"

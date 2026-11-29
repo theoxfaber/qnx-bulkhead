@@ -8,8 +8,8 @@
 //! tested, [`Builder::attach`] returns `ENOSYS`.
 //!
 //! ```no_run
-//! use qnx_ipc::resmgr::{Builder, Device};
-//! use qnx_ipc::Result;
+//! use qnx_bulkhead::resmgr::{Builder, Device};
+//! use qnx_bulkhead::Result;
 //!
 //! struct Echo(Vec<u8>);
 //!

@@ -44,18 +44,79 @@ Before writing FFI bindings or porting infrastructure, review what already exist
 
 ---
 
-## 4. Gap Analysis: What Is Solved vs. What Is Missing
+## 4. Existing Rust work on QNX native IPC
 
-| Area | Status | Notes |
-| :--- | :--- | :--- |
-| **QNX 8.0 Rust std / `libc` compatibility** | **Solved (with workarounds)** | `rustc 1.85.1` ships in QSC; `qnx-crate-atlas` solves `libc` `nto` vs `qnx` `target_os` mismatch and `qcc` linker config. |
-| **C/C++ open-source libraries on QNX 8.0** | **Solved** | `openqnx/oss` (990 ports) and QNX's `repo.oss.qnx.com` cover userland C/C++ deps. |
-| **Safe Rust bindings for QNX Screen** | **Solved** | Ferrous Systems' `qnxscreen` covers graphics. |
-| **Raw FFI for QNX kernel IPC** | **Exists (raw only)** | `libc` 0.2.191 `src/unix/nto/neutrino.rs` declares `ChannelCreate`, `ConnectAttach`, `MsgSend*`, `MsgReceive*`, `MsgReply*`, `MsgError`, `MsgSendPulse` (and `_r` variants) for `target_os = "qnx"`. We build on these instead of re-binding them. |
-| **Safe Rust bindings for QNX native IPC** | **MISSING** | No crate wraps those calls with ownership, reply-once guarantees, or typed pulses. |
-| **Safe Rust bindings for QNX Resource Managers (`dispatch_*`, `resmgr_*`, `iofunc_*`)** | **MISSING** | No public Rust crate wraps `dispatch_create`, `resmgr_attach`, `iofunc_func_init`, `iofunc_attr_init_sized`, `dispatch_block`/`dispatch_handler`, or safe `io_read`/`io_write` handler dispatch. |
+An earlier version of this file said no Rust crate wraps QNX message passing
+or resource managers. That was wrong by the time it mattered: the projects
+below exist, and one of them covers much of the same ground as this crate.
 
-**Conclusion:** Our crate (`qnx-ipc-rs`) fills a real gap: safe, idiomatic Rust wrappers around QNX 8.0's native microkernel IPC and POSIX resource manager framework, built on top of the `qnx-crate-atlas` toolchain/linker patterns rather than reinventing them.
+### `jakethehoffer/qnx-ipc` (closest prior work)
+
+- **Link:** https://github.com/jakethehoffer/qnx-ipc (Apache-2.0, public since
+  2026-11-12; another QNX Global Hackathon 2026 entry). Not published on
+  crates.io when checked (2026-11-30).
+- **What it is:** three crates. `qnx-ipc` covers channels, typed messages,
+  pulses, pulse timers, named channels, and send/receive timeouts. `qnx-resmgr`
+  provides a `Device` trait served at a path. `qnx-ipc-sys` has bindings
+  generated from the SDP 8.0 headers at build time. There is also a
+  vehicle-signals demo of priority inheritance and a pulse-driven watchdog.
+- **What it covers that this crate does not** (from its README, docs and test
+  log, read 2026-11-30):
+  - Sending pulses, pulse timers (`timer_create` + `SIGEV_PULSE`), named
+    channels (`name_attach` / `name_open`), and kernel timeouts on send and
+    receive, including the `_NTO_CHF_UNBLOCK` case.
+  - Typed messages (`bytemuck::Pod`) with a serve loop.
+  - Handling of receive-ID reuse after a client dies: it holds the scoid
+    detach until held requests are dropped, with an on-target test.
+  - `devctl` in resource managers, and running a manager on its own thread.
+  - C/Rust interoperability tests in both directions; a priority-inheritance
+    demo measured with `SchedGet`; `compile_fail` tests; a codelab; about 50
+    tests on the target; a per-`unsafe`-block soundness table.
+- **Where this crate differs** (facts, not rankings):
+  - **Architecture:** this crate is built and verified on **QNX 8.0
+    aarch64le**. `qnx-ipc`'s architecture notes say "Only x86_64 is tested."
+  - **Toolchain:** this crate uses upstream Rust's Tier-3
+    `aarch64-unknown-qnx` target (pinned nightly, `-Zbuild-std`) with the
+    crates.io `libc` 0.2.191, which works there (`target_os = "qnx"`).
+    `qnx-ipc` uses QNX's packaged `rustc 1.85.1-dev`
+    (`x86_64-pc-nto-qnx800`), under which its notes say `libc` 0.2.191 does
+    not build.
+  - **Host:** this crate's setup runs on an Apple Silicon Mac (Docker +
+    Rosetta for the SDP tools, QEMU TCG for the target). `qnx-ipc` documents a
+    Linux x86_64 host with KVM (WSL2 works).
+  - **Layout verification:** this crate checks the generated resource-manager
+    struct sizes and offsets against `qcc` on the target
+    (`layouts_match_qcc_on_target`). `qnx-ipc` disables bindgen layout tests
+    (`build.rs`), and no comparison against `qcc` was found.
+  - **Resource-manager behaviour shown on the target:** offset-addressed
+    `read`/`write`, `O_APPEND`, `_IO_READ64`/`_IO_WRITE64` sent as raw
+    messages, and `EBADMSG` for a write that claims more bytes than it carries
+    (`qnx-ipc` clamps such a write instead). `qnx-ipc`'s `Device` serves a
+    per-open snapshot from `read()` and passes writes without an offset.
+  - **Fault containment:** this crate measures the same device bug in C
+    (structured after QNX's guide) and in Rust on the target (`compare/`).
+    `qnx-ipc` documents panic → `EIO` but has no C comparison.
+  - **Both** answer unanswered requests on drop, turn device panics into
+    `EIO`, generate bindings from the SDP headers with the same clang macro
+    workaround, and use QEMU user networking with SSH on port 2222.
+
+### Other projects
+
+- **`ferrocene/qnx-message-passing`** (https://github.com/ferrocene/qnx-message-passing),
+  described by its repository as "QNX message-passing example" (created
+  2026-07-14, no licence file). Not reviewed in detail here.
+- **`korhojoa/qnx650-crates`** (https://github.com/korhojoa/qnx650-crates),
+  Apache-2.0. According to `qnx-ipc`'s README it targets QNX 6.5; not reviewed
+  here.
+
+### Where this crate fits
+
+Safe Rust wrappers for QNX 8.0 message passing and resource managers
+already exist (`qnx-ipc`, above), and `qnx-ipc` is broader on message
+passing. This crate's contribution is narrower and different: the
+**aarch64le** path on **upstream Rust**, resource-manager behaviour checked
+against QNX's documented handlers on the target, and **measured fault
+containment** compared with the C pattern.
 
 ---
 
@@ -63,10 +124,12 @@ Before writing FFI bindings or porting infrastructure, review what already exist
 
 Checked from this machine, not copied from elsewhere:
 
-- **crates.io search** for `qnx`, `resmgr`, `msgsend`, `neutrino`: QNX hits
-  are filesystem/image parsers (`fs-qnx`, `qnx-ifs`, `qnx2fs`), Screen
-  bindings (`qnxscreen`, `qnxscreen-sys`) and `qnx-crate-atlas`. **No crate
-  wraps message passing or resource managers.**
+- **crates.io search** (2026-11-29) for `qnx`, `resmgr`, `msgsend`,
+  `neutrino`: QNX hits were filesystem/image parsers (`fs-qnx`, `qnx-ifs`,
+  `qnx2fs`), Screen bindings (`qnxscreen`, `qnxscreen-sys`) and
+  `qnx-crate-atlas`. That search covered crates.io only. GitHub has
+  `jakethehoffer/qnx-ipc` (section 4), which the search did not find because
+  it isn't on crates.io.
 - **libc 0.2.191** has raw neutrino IPC declarations (see table above) and
   supports both `target_os = "nto"` and `target_os = "qnx"`. It has **no**
   `dispatch_*`, `resmgr_*` or `iofunc_*` declarations, so those need our
@@ -77,7 +140,7 @@ Checked from this machine, not copied from elsewhere:
   libc's declaration yields `1`. Already tracked upstream:
   rust-lang/libc issue #5552, PR #5571 (open, `S-blocked`).
 - **Also observed:** SDP 8.0 declares `MsgSendPulse_r(int, int, int, long value)`;
-  libc 0.2.191 declares `value` as `c_int`. (Whether #5571 covers this was not checked.)
+  libc 0.2.191 declares `value` as `c_int`. Neither #5571 nor #5783 (ionotify and pulse events) changes that declaration (checked 2026-11-30).
 - **rustc 1.100.0 (stable)** lists QNX 8.0 targets as `aarch64-unknown-qnx`
   and `x86_64-pc-qnx` (`target_os = "qnx"`, `target_env = ""`). The
   `*-nto-qnx800` names are gone upstream.

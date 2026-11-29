@@ -13,8 +13,8 @@
 //! cat /dev/rustecho
 //! ```
 
-use qnx_ipc::resmgr::{Builder, Device};
-use qnx_ipc::Result;
+use qnx_bulkhead::resmgr::{Builder, Device};
+use qnx_bulkhead::Result;
 
 struct Echo {
     data: Vec<u8>,
