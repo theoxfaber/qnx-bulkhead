@@ -1,0 +1,8 @@
+/target
+Cargo.lock.bak
+.DS_Store
+# QNX build/QEMU artifacts
+/phase0/out/
+*.ifs
+*.vmdk
+*.qcow2
