@@ -34,9 +34,11 @@ for line in proof.splitlines():
         continue
     if not line.startswith("|") or current is None:
         continue
-    out_cell = line.rstrip("|").split("|")[-1]
+    # Split on unescaped pipes only; quotes may contain escaped "\|".
+    out_cell = re.split(r"(?<!\\)\|", line.rstrip().rstrip("|"))[-1]
     lines = open(current).read().splitlines()
     for ref, text in re.findall(r"(L[\d–/L]+)\s+`([^`]+)`", out_cell):
+        text = text.replace("\\|", "|")
         nums = [int(n) for n in re.findall(r"\d+", ref)]
         if "–" in ref:
             nums = list(range(nums[0], nums[1] + 1))
@@ -50,6 +52,7 @@ for line in proof.splitlines():
     for f, rest in re.findall(r"`([\w/.-]+-output\.txt)`:\s*(.*)", out_cell):
         body = open(f).read()
         for text in re.findall(r"`([^`]+)`", rest):
+            text = text.replace("\\|", "|")
             checked += 1
             if text not in body:
                 fail += 1

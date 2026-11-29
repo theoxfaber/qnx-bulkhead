@@ -1,4 +1,4 @@
-===== $ ./qnx_ipc-tests --test-threads=1
+===== $ ./qnx_bulkhead-tests --test-threads=1
 
 running 5 tests
 test error::tests::check_status_accepts_both_error_signs ... ok
@@ -13,14 +13,14 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ===== $ ./ping_pong
 main: channel 1 created
 main: connected, coid 0x40000001
-server: round 1: 4 of 4 bytes from pid 679956, rcvid 0x4000000100000001
+server: round 1: 4 of 4 bytes from pid 16117780, rcvid 0x4000000100000001
 client: round 1: status 42, reply "pong"
-server: round 2: 64 of 200 bytes from pid 679956, rcvid 0x4001000100000001
+server: round 2: 64 of 200 bytes from pid 16117780, rcvid 0x4001000100000001
 server: read_at fetched 200 bytes, byte sum 19900
 client: round 2: server summed 19900, expected 19900, match: true
-server: round 3: 11 of 11 bytes from pid 679956, rcvid 0x4002000100000001
+server: round 3: 11 of 11 bytes from pid 16117780, rcvid 0x4002000100000001
 client: round 3: error as expected: Errno(1) (EPERM = 1)
-server: round 4: 9 of 9 bytes from pid 679956, rcvid 0x4003000100000001
+server: round 4: 9 of 9 bytes from pid 16117780, rcvid 0x4003000100000001
 server: dropping ReplyToken without replying
 client: round 4: error as expected: Errno(5) (EIO = 5)
 main: all 4 rounds done

@@ -1,0 +1,128 @@
+# fault study on QNX qnxrust 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le, 2026-11-29T22:13Z
+RESULT variant=c fault=panic | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: c_fault: serving /dev/fault_c (pid 9121813)
+    stderr: c_fault: write "panic"
+    stderr: In function commit_fault -- compare/c_fault.c:33 !"explicit panic" -- assertion failed
+RESULT variant=rust fault=panic | client: write: errno 5 (Input/output error) | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rs (pid 9236501)
+    stderr: fault_device: write "panic"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:30:24:
+    stderr: explicit panic
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=rust-abort fault=panic | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 9351189)
+    stderr: fault_device: write "panic"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:30:24:
+    stderr: explicit panic
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=c fault=index_oob | client: write: ok 9 bytes | server: alive | path: present | second client: read: ok "ok"
+    stderr: c_fault: serving /dev/fault_c (pid 9465877)
+    stderr: c_fault: write "index_oob"
+    stderr: c_fault: table[1009] = 0
+RESULT variant=rust fault=index_oob | client: write: errno 5 (Input/output error) | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rs (pid 9580565)
+    stderr: fault_device: write "index_oob"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:34:60:
+    stderr: index out of bounds: the len is 16 but the index is 1009
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=rust-abort fault=index_oob | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 9695253)
+    stderr: fault_device: write "index_oob"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:34:60:
+    stderr: index out of bounds: the len is 16 but the index is 1009
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=c fault=none_unwrap | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: c_fault: serving /dev/fault_c (pid 9809941)
+    stderr: c_fault: write "none_unwrap"
+RESULT variant=rust fault=none_unwrap | client: write: errno 5 (Input/output error) | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rs (pid 9924629)
+    stderr: fault_device: write "none_unwrap"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:38:69:
+    stderr: called `Option::unwrap()` on a `None` value
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=rust-abort fault=none_unwrap | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 10039317)
+    stderr: fault_device: write "none_unwrap"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:38:69:
+    stderr: called `Option::unwrap()` on a `None` value
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=c fault=div_zero | client: write: ok 8 bytes | server: alive | path: present | second client: read: ok "ok"
+    stderr: c_fault: serving /dev/fault_c (pid 10154005)
+    stderr: c_fault: write "div_zero"
+    stderr: c_fault: 100 / 0 = 0
+RESULT variant=rust fault=div_zero | client: write: errno 5 (Input/output error) | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rs (pid 10268693)
+    stderr: fault_device: write "div_zero"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:42:57:
+    stderr: attempt to divide by zero
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=rust-abort fault=div_zero | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 10383381)
+    stderr: fault_device: write "div_zero"
+    stderr: 
+    stderr: thread 'main' (1) panicked at examples/fault_device.rs:42:57:
+    stderr: attempt to divide by zero
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=c fault=int_overflow | client: write: ok 12 bytes | server: alive | path: present | second client: read: ok "ok"
+    stderr: c_fault: serving /dev/fault_c (pid 10498069)
+    stderr: c_fault: write "int_overflow"
+    stderr: c_fault: UINT32_MAX + 1 = 0
+RESULT variant=rust fault=int_overflow | client: write: ok 12 bytes | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rs (pid 10612757)
+    stderr: fault_device: write "int_overflow"
+    stderr: fault_device: u32::MAX + 1 = 0
+RESULT variant=rust-abort fault=int_overflow | client: write: ok 12 bytes | server: alive | path: present | second client: read: ok "ok"
+    stderr: fault_device: serving /dev/fault_rsab (pid 10727445)
+    stderr: fault_device: write "int_overflow"
+    stderr: fault_device: u32::MAX + 1 = 0
+RESULT variant=c fault=stack_overflow | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: c_fault: serving /dev/fault_c (pid 10842133)
+    stderr: c_fault: write "stack_overflow"
+RESULT variant=rust fault=stack_overflow | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rs (pid 10956821)
+    stderr: fault_device: write "stack_overflow"
+RESULT variant=rust-abort fault=stack_overflow | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 11071509)
+    stderr: fault_device: write "stack_overflow"
+RESULT variant=c fault=infinite_loop | client: blocked > 5 s | server: alive | path: blocked > 5 s | second client: open: timeout (3 s)
+    note: the blocked probes were released by killing the server
+    stderr: c_fault: serving /dev/fault_c (pid 11186197)
+    stderr: c_fault: write "infinite_loop"
+RESULT variant=rust fault=infinite_loop | client: blocked > 5 s | server: alive | path: blocked > 5 s | second client: open: timeout (3 s)
+    note: the blocked probes were released by killing the server
+    stderr: fault_device: serving /dev/fault_rs (pid 11374613)
+    stderr: fault_device: write "infinite_loop"
+RESULT variant=rust-abort fault=infinite_loop | client: blocked > 5 s | server: alive | path: blocked > 5 s | second client: open: timeout (3 s)
+    note: the blocked probes were released by killing the server
+    stderr: fault_device: serving /dev/fault_rsab (pid 11644949)
+    stderr: fault_device: write "infinite_loop"
+RESULT variant=c fault=null_deref | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: c_fault: serving /dev/fault_c (pid 11833365)
+    stderr: c_fault: write "null_deref"
+RESULT variant=rust fault=null_deref | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rs (pid 11948053)
+    stderr: fault_device: write "null_deref"
+RESULT variant=rust-abort fault=null_deref | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 12062741)
+    stderr: fault_device: write "null_deref"
+RESULT variant=c fault=oom | client: write: errno 12 (Not enough memory) | server: alive | path: present | second client: read: ok "ok"
+    stderr: c_fault: serving /dev/fault_c (pid 12177429)
+    stderr: c_fault: write "oom"
+    stderr: c_fault: malloc(64 GiB) returned NULL
+RESULT variant=rust fault=oom | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rs (pid 12292117)
+    stderr: fault_device: write "oom"
+    stderr: memory allocation of 68719476736 bytes failed
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+RESULT variant=rust-abort fault=oom | client: write: errno 3 (No such process) | server: dead | path: absent | second client: open: errno 2 (No such file or directory)
+    stderr: fault_device: serving /dev/fault_rsab (pid 12406805)
+    stderr: fault_device: write "oom"
+    stderr: memory allocation of 68719476736 bytes failed
+    stderr: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

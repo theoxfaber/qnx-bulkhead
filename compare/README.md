@@ -1,5 +1,9 @@
 # C vs Rust: the same echo resource manager
 
+> The broader study (nine fault classes, three builds, including where Rust
+> does *not* help) is in [FAULTS.md](FAULTS.md). This page is the original
+> single-fault comparison.
+
 Both serve an echo device with identical behaviour: mode 0644, write at offset,
 `O_APPEND`, read back, the 64-bit message forms, and `EBADMSG` for writes
 claiming more bytes than they carry. Writing `panic…` triggers a deliberate

@@ -29,3 +29,7 @@ path = "examples/rustecho.rs"
 [[example]]
 name = "rcvid_width"
 path = "examples/rcvid_width.rs"
+
+[[example]]
+name = "fault_device"
+path = "examples/fault_device.rs"

@@ -1,14 +1,18 @@
 # PROOF: claim → code → on-target output
 
-Every output line quoted below is **verbatim** from a file in this repo. The
-files were produced on QNX 8.0 aarch64le under QEMU by the scripts named, from a
-clean clone at commit `f11d060`. Versions: [VERSIONS.md](VERSIONS.md).
+Every output line quoted below is **verbatim** from a file in this repo,
+produced on QNX 8.0 aarch64le under QEMU by the script named. The same scripts
+were also run end to end from a clean clone (README → Build and run).
+`python3 tools/check-proof.py` re-checks every quote. Versions:
+[VERSIONS.md](VERSIONS.md).
 Reproduce: [README → Build and run](README.md#build-and-run).
 
 Output files:
 [`phase1/run-output.txt`](phase1/run-output.txt) (`phase1/run-on-target.sh`) ·
 [`phase2/demo-output.txt`](phase2/demo-output.txt) (`phase2/run-on-target.sh`) ·
-[`compare/compare-output.txt`](compare/compare-output.txt) (`compare/run-on-target.sh`)
+[`compare/compare-output.txt`](compare/compare-output.txt) (`compare/run-on-target.sh`) ·
+[`compare/fault-study-output.txt`](compare/fault-study-output.txt) (`compare/fault-study.sh`) ·
+[`tests/on-target-output.txt`](tests/on-target-output.txt) (`tools/test-on-target.sh`)
 
 ## 1. Message passing (Send / Receive / Reply)
 
@@ -36,7 +40,7 @@ Upstream: [rust-lang/libc#5552](https://github.com/rust-lang/libc/issues/5552), 
 
 | What | Code | Output (`phase2/demo-output.txt`) |
 | :--- | :--- | :--- |
-| Path registered as a char device, mode 0644 | `Registration::attach` → `iofunc_attr_init_sized(S_IFCHR \| perms)`, `resmgr_attach` [src/resmgr/imp_qnx.rs:122](src/resmgr/imp_qnx.rs#L122), [:135](src/resmgr/imp_qnx.rs#L135) | L10 `crw-r--r--  1 root root 0,   1 2026-11-29 20:36 /dev/rustecho` |
+| Path registered as a char device, mode 0644 | `Registration::attach` → `iofunc_attr_init_sized(S_IFCHR \| perms)`, `resmgr_attach` [src/resmgr/imp_qnx.rs:122](src/resmgr/imp_qnx.rs#L122), [:135](src/resmgr/imp_qnx.rs#L135) | L10 `crw-r--r--  1 root root 0,   1 2026-11-29 22:22 /dev/rustecho` |
 | `write()` / `read()` reach Rust | `io_write` [imp_qnx.rs:249](src/resmgr/imp_qnx.rs#L249), `io_read` [:210](src/resmgr/imp_qnx.rs#L210) | L13 `$ echo "hello from rust" > /dev/rustecho` · L17 `hello from rust` · L81 `rustecho: write offset   0 <- 16 bytes (size now 16)` |
 | `O_APPEND` | `io_write`, [imp_qnx.rs:291](src/resmgr/imp_qnx.rs#L291) | L24–25 `hello from rust` / `appended line` · L84 `rustecho: write offset  16 <- 14 bytes (size now 30)` |
 | `stat()` size = `Device::size()` | `io_write` updates `attr.nbytes` | L64 `stat: st_size=24 mode=20644` · L66 `stat: st_size=10` |
@@ -63,12 +67,42 @@ in `examples/rustecho.rs`). Writes are re-checked by `iofunc_write_verify`
 | :--- | :--- | :--- |
 | Deliberate panic | [examples/rustecho.rs:36](examples/rustecho.rs#L36) | L90 `thread 'main' (1) panicked at examples/rustecho.rs:36:13:` · L91 `deliberate panic in Device::write (demo)` |
 | Caught at the C boundary → `EIO` | `catch_unwind` in `io_write` [imp_qnx.rs:299](src/resmgr/imp_qnx.rs#L299) | L46 `write("panic now"): -1, errno 5 (Input/output error)` |
-| Server still alive and serving | dispatch loop `run_once` [imp_qnx.rs:168](src/resmgr/imp_qnx.rs#L168) | L51 `server pid 798741 still running` · L59–60 `still alive after panic` · L96 `rustecho: read  offset   0 -> 30 bytes` |
-| Same fault in the documented C pattern | [compare/c_echo.c](compare/c_echo.c) | `compare/compare-output.txt`: `write("panic now"): -1, errno 3 (No such process)` · `server 1142805 is gone` · `cat: /dev/c_echo: No such file or directory` |
+| Server still alive and serving | dispatch loop `run_once` [imp_qnx.rs:168](src/resmgr/imp_qnx.rs#L168) | L51 `server pid 16236565 still running` · L59–60 `still alive after panic` · L96 `rustecho: read  offset   0 -> 30 bytes` |
+| Same fault in the documented C pattern | [compare/c_echo.c](compare/c_echo.c) | `compare/compare-output.txt`: `write("panic now"): -1, errno 3 (No such process)` · `server 16580629 is gone` · `cat: /dev/c_echo: No such file or directory` |
 
 Line 41 (`$ echo "panic please" > /dev/rustecho`, then `[exit 1]` at L42) is the
 same fault via the shell, whose `echo` builtin doesn't print the error;
 `client-check` (`phase2/client-check.c`) exists to show the exact `errno`.
+
+## 6. Fault study: which driver bugs stay contained (`compare/FAULTS.md`)
+
+Nine one-line faults in identical C and Rust devices, three builds, measured
+on the target, run twice with identical results. Verdicts are computed by
+`compare/fault_table.py`. Rust does **not** contain every fault, and those
+rows are quoted here too.
+
+| Case | Code | Output (`compare/fault-study-output.txt`) |
+| :--- | :--- | :--- |
+| Rust panic → contained | `catch_unwind` in `io_write` [imp_qnx.rs:299](src/resmgr/imp_qnx.rs#L299) | L6 `RESULT variant=rust fault=panic \| client: write: errno 5 (Input/output error) \| server: alive \| path: present \| second client: read: ok "ok"` |
+| C assert → server lost | [compare/c_fault.c](compare/c_fault.c) | L2 `RESULT variant=c fault=panic \| client: write: errno 3 (No such process) \| server: dead \| path: absent \| second client: open: errno 2 (No such file or directory)` |
+| C divide by zero → wrong result, told success | aarch64 `udiv` does not trap | L55 `RESULT variant=c fault=div_zero \| client: write: ok 8 bytes \| server: alive \| path: present \| second client: read: ok "ok"` · L58 `    stderr: c_fault: 100 / 0 = 0` |
+| Rust divide by zero → contained | | L59 `RESULT variant=rust fault=div_zero \| client: write: errno 5 (Input/output error) \| server: alive \| path: present \| second client: read: ok "ok"` |
+| **Not contained:** `panic = "abort"` | same source, other build | L13 `RESULT variant=rust-abort fault=panic \| client: write: errno 3 (No such process) \| server: dead \| path: absent \| second client: open: errno 2 (No such file or directory)` |
+| **Not contained:** stack overflow | | L88 `RESULT variant=rust fault=stack_overflow \| client: write: errno 3 (No such process) \| server: dead \| path: absent \| second client: open: errno 2 (No such file or directory)` |
+| **Not contained:** infinite loop (all builds hang) | | L98 `RESULT variant=rust fault=infinite_loop \| client: blocked > 5 s \| server: alive \| path: blocked > 5 s \| second client: open: timeout (3 s)` |
+| **Not contained:** Rust OOM aborts; checked C `malloc` survives | | L119 `RESULT variant=rust fault=oom \| client: write: errno 3 (No such process) \| server: dead \| path: absent \| second client: open: errno 2 (No such file or directory)` · L122 `    stderr: memory allocation of 68719476736 bytes failed` · L115 `RESULT variant=c fault=oom \| client: write: errno 12 (Not enough memory) \| server: alive \| path: present \| second client: read: ok "ok"` |
+
+## 7. Integration tests on the target
+
+`tests/on_target.rs` asserts the claims above as `cargo test`s; the runner
+fails unless every binary ran and passed.
+
+| What | Output (`tests/on-target-output.txt`) |
+| :--- | :--- |
+| All pass | L36 `test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s` · L39 `# test binaries run: 2 of 2` · L40 `# overall: PASS` |
+| Panic → EIO, keeps serving | L27 `test panicking_device_gives_eio_and_keeps_serving ... ok` |
+| 64-bit receive IDs | L28 `test receive_ids_use_the_upper_32_bits ... ok` |
+| Default config serves other processes (and not itself) | L20 `test default_config_serves_other_processes ... ok` · L19 `test default_config_is_invisible_to_its_own_process ... ok` |
 
 ## Scope (what is *not* claimed)
 

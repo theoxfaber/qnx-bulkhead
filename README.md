@@ -1,7 +1,9 @@
 # qnx-bulkhead
 
-Safe, idiomatic Rust for **QNX OS 8.0** native message passing and resource
-managers.
+Safe Rust for **QNX OS 8.0 on ARM (aarch64le)**: native message passing and
+resource managers, built with **upstream Rust** and tested **on the QNX
+target**, with a measured answer to one question: *when the device code behind
+a QNX service has a bug, does the service survive?*
 
 QNX is a microkernel: drivers, filesystems and services are ordinary
 processes that talk through synchronous `MsgSend` / `MsgReceive` / `MsgReply`.
@@ -31,16 +33,31 @@ on the system are served by Rust code.
 
 ## Status
 
-Message passing and resource managers work on **QNX OS 8.0, aarch64le, under
-QEMU**. That is the only configuration that has been run. The
+Verified on **QNX OS 8.0, aarch64le, under QEMU** only. The
 resource-manager bindings are generated for aarch64le only; on any other
 target (including QNX x86_64, untested) `resmgr::Builder::attach` returns
 `ENOSYS`.
 
-**For judges:** [PROOF.md](PROOF.md) maps each claim to the code that
-implements it and the verbatim on-target output line that shows it
-(`python3 tools/check-proof.py` re-checks every quote against the output
-files). [compare/](compare/README.md) puts the same device in C next to Rust.
+- **Fault study** ([compare/FAULTS.md](compare/FAULTS.md)): nine one-line
+  device bugs in identical C and Rust resource managers, measured on the
+  target, run twice with identical results. Rust contains **4 of 9** (panic,
+  out-of-bounds, `unwrap` on `None`, divide by zero): that client gets `EIO`,
+  and the service keeps serving everyone else. The same four in C kill the
+  server or silently return wrong values. Rust does **not** contain stack
+  overflow, an infinite loop, `unsafe` NULL dereference, integer overflow in
+  release builds, or out-of-memory (where the C `malloc` check does better).
+  Built with `panic = "abort"`, it contains none of them.
+- **On-target tests:** `tools/test-on-target.sh` runs every `cargo test`
+  binary on the QNX target: 22 pass ([output](tests/on-target-output.txt)).
+- **Upstream Rust on QNX 8.0 aarch64:** `aarch64-unknown-qnx`, pinned
+  nightly, `-Zbuild-std`, crates.io `libc` 0.2.191, from an Apple Silicon Mac
+  ([docs/apple-silicon-guide.md](docs/apple-silicon-guide.md)).
+- **For judges:** [PROOF.md](PROOF.md) maps each claim to the code and the
+  verbatim on-target output line; `python3 tools/check-proof.py` re-checks
+  all 58 quotes.
+- **Prior work:** [jakethehoffer/qnx-ipc](https://github.com/jakethehoffer/qnx-ipc)
+  covers more of message passing (x86_64); see
+  [PRIOR-ART.md](PRIOR-ART.md#4-existing-rust-work-on-qnx-native-ipc).
 
 | Milestone | State |
 | :--- | :--- |
@@ -48,20 +65,21 @@ files). [compare/](compare/README.md) puts the same device in C next to Rust.
 | M1 message passing: `Channel`, `Connection`, `ReplyToken`, receiving pulses | done |
 | M2 resource manager: `Builder` / `Device` / `ResourceManager`, `/dev/rustecho` | done (aarch64le) |
 | M3 evidence: PROOF.md, C comparison, clean-clone reproduction | done |
+| M4 fault study + on-target `cargo test` + Apple Silicon guide | done |
 
 ### Message passing on the target (`phase1/run-output.txt`, L14–26)
 
 ```
 main: channel 1 created
 main: connected, coid 0x40000001
-server: round 1: 4 of 4 bytes from pid 679956, rcvid 0x4000000100000001
+server: round 1: 4 of 4 bytes from pid 16117780, rcvid 0x4000000100000001
 client: round 1: status 42, reply "pong"
-server: round 2: 64 of 200 bytes from pid 679956, rcvid 0x4001000100000001
+server: round 2: 64 of 200 bytes from pid 16117780, rcvid 0x4001000100000001
 server: read_at fetched 200 bytes, byte sum 19900
 client: round 2: server summed 19900, expected 19900, match: true
-server: round 3: 11 of 11 bytes from pid 679956, rcvid 0x4002000100000001
+server: round 3: 11 of 11 bytes from pid 16117780, rcvid 0x4002000100000001
 client: round 3: error as expected: Errno(1) (EPERM = 1)
-server: round 4: 9 of 9 bytes from pid 679956, rcvid 0x4003000100000001
+server: round 4: 9 of 9 bytes from pid 16117780, rcvid 0x4003000100000001
 server: dropping ReplyToken without replying
 client: round 4: error as expected: Errno(5) (EIO = 5)
 main: all 4 rounds done
@@ -97,7 +115,7 @@ returns; `--raw` sends hand-built `_IO_WRITE64`, `_IO_READ64` and a forged
 
 ```
 $ ls -l /dev/rustecho
-crw-r--r--  1 root root 0,   1 2026-11-29 20:36 /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 22:22 /dev/rustecho
 $ echo "hello from rust" > /dev/rustecho
 $ cat /dev/rustecho
 hello from rust
@@ -106,7 +124,7 @@ $ cat /dev/rustecho
 hello from rust
 appended line
 $ ls -l /dev/rustecho
-crw-r--r--  1 root root 0,   1 2026-11-29 20:36 /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 22:22 /dev/rustecho
 $ on -u qnxuser cat /dev/rustecho
 hello from rust
 appended line
@@ -117,8 +135,8 @@ $ ./client-check "panic now"
 stat: st_size=30 mode=20644
 write("panic now"): -1, errno 5 (Input/output error)
 stat: st_size=30
-$ kill -0 798741 && echo "server pid 798741 still running"
-server pid 798741 still running
+$ kill -0 16236565 && echo "server pid 16236565 still running"
+server pid 16236565 still running
 $ cat /dev/rustecho
 hello from rust
 appended line
@@ -197,6 +215,8 @@ If the licence sync finds no keys, add yours from myQNX → Registered Products:
 phase0/boot-qemu.sh                        # boot QNX 8.0 in QEMU; waits for "Startup complete"
 docker/run.sh phase0/build-hello.sh && phase0/qnx-ssh.sh --put phase0/out/hello-aarch64le \
   && phase0/qnx-ssh.sh /tmp/hello-aarch64le                    # C toolchain check
+tools/test-on-target.sh                    # every cargo test binary, on QNX -> tests/on-target-output.txt
+compare/fault-study.sh                     # 9 faults x 3 builds (~5 min) -> compare/FAULTS.md
 phase1/run-on-target.sh                    # unit tests, ping_pong, rcvid_width -> phase1/run-output.txt
 phase2/run-on-target.sh                    # the rustecho demo -> phase2/demo-output.txt
 compare/run-on-target.sh                   # C vs Rust -> compare/compare-output.txt
@@ -222,7 +242,11 @@ cargo build -Zbuild-std=core,alloc,std,panic_abort --target aarch64-unknown-qnx 
   unaffected.
 - **aarch64le only for resource managers.** See Status.
 - **Single-threaded dispatch.** `ResourceManager::run` serves one request at a
-  time; a thread-pool variant is not implemented.
+  time; a thread-pool variant is not implemented. A device that loops forever
+  hangs the service and its clients (measured in compare/FAULTS.md).
+- **Panic containment needs unwinding.** With `panic = "abort"` a device panic
+  kills the service. Stack overflow, `unsafe` faults and out-of-memory are
+  never contained.
 - **Only `read`/`write` are customisable.** Other I/O messages (`stat`,
   `lseek`, `devctl`, …) use the `iofunc_*_default` handlers.
 
@@ -251,14 +275,16 @@ src/
   resmgr/           Builder, Device trait, ResourceManager
     imp_qnx.rs      trampolines + dispatch loop (QNX aarch64le)
     ffi_aarch64.rs  bindgen output (generated, aarch64le only)
-examples/           ping_pong (M1), rcvid_width (libc#5552 evidence), rustecho (M2)
+examples/           ping_pong, rcvid_width (libc#5552 evidence), rustecho, fault_device
+tests/on_target.rs  integration tests that run on the QNX target
 docker/             lean build container, create-container.sh, run.sh
 bindgen/            wrapper.h + generate.sh for the resmgr bindings
 phase0/             environment: QSC/SDP setup, QEMU image, boot, ssh, C hello
 phase1/             Rust hello, rcvid probe, ABI/layout checks, run-on-target.sh
 phase2/             rustecho demo, client-check.c, run-on-target.sh
-compare/            C echo resmgr, comparison script and write-up
-tools/              check-proof.py
+compare/            C echo + fault devices, fault study (FAULTS.md), comparison write-up
+docs/               apple-silicon-guide.md
+tools/              test-on-target.sh, build-tests.sh, check-proof.py
 PROOF.md            claim -> code -> verbatim output
 VERSIONS.md         every tool/package version used
 ```
