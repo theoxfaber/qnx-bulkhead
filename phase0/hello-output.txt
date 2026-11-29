@@ -1,0 +1,1 @@
+hello from QNX: QNX 8.0.0 QEMU_virt (pid 589844)
