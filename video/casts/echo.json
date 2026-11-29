@@ -1,0 +1,96 @@
+{
+ "scene": "echo",
+ "recorded_utc": "2026-11-29T23:06:41Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "uname -sm",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && uname -sm"
+   ],
+   "exit": 0,
+   "seconds": 0.235,
+   "output": [
+    [
+     0.232,
+     "QNX"
+    ],
+    [
+     0.233,
+     " QEMU_virt\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "qb-start rustecho",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-start rustecho"
+   ],
+   "exit": 0,
+   "seconds": 1.336,
+   "output": [
+    [
+     1.331,
+     "rustecho started (pid 2273301)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "echo 'hello from rust' > /dev/rustecho",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && echo 'hello from rust' > /dev/rustecho"
+   ],
+   "exit": 0,
+   "seconds": 0.242,
+   "output": []
+  },
+  {
+   "on": "qnx",
+   "cmd": "echo 'second line' >> /dev/rustecho",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && echo 'second line' >> /dev/rustecho"
+   ],
+   "exit": 0,
+   "seconds": 0.224,
+   "output": []
+  },
+  {
+   "on": "qnx",
+   "cmd": "cat /dev/rustecho",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && cat /dev/rustecho"
+   ],
+   "exit": 0,
+   "seconds": 0.24,
+   "output": [
+    [
+     0.236,
+     "hello from rust\r\nsecond line\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "on -u qnxuser sh -c 'echo intruder > /dev/rustecho'",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && on -u qnxuser sh -c 'echo intruder > /dev/rustecho'"
+   ],
+   "exit": 1,
+   "seconds": 0.245,
+   "output": [
+    [
+     0.242,
+     "sh: cannot create /dev/rustecho: Permission denied\r\n"
+    ]
+   ]
+  }
+ ]
+}

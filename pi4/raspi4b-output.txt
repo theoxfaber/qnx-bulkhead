@@ -32,7 +32,7 @@ test small_receive_buffer_is_rejected_before_the_kernel ... ok
 test stat_reports_device_size_and_mode ... ok
 test write_claiming_more_than_it_carries_is_ebadmsg ... ok
 test write_then_read_back ... ok
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 === ping_pong
 main: channel 1 created
 main: connected, coid 0x40000001

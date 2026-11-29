@@ -1,0 +1,8 @@
+#!/bin/sh
+# qb-start <binary> [args...]: start a demo server from /tmp/qb in the
+# background and remember its pid (used by the demo video recordings).
+bin=$1; shift
+/tmp/qb/$bin "$@" </dev/null >/dev/null 2>/tmp/qb/$bin.log &
+echo $! > /tmp/qb/$bin.pid
+sleep 1
+echo "$bin started (pid $(cat /tmp/qb/$bin.pid))"

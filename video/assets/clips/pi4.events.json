@@ -1,0 +1,41 @@
+{
+ "clip": "video/assets/clips/pi4.mp4",
+ "duration": 11.39,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "pi4/boot-and-run.sh 2>/dev/null | grep -E 'RaspberryPi4B|test result|panic now|server (alive|dead)'"
+  ],
+  [
+   2.85,
+   "out",
+   "QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le"
+  ],
+  [
+   2.85,
+   "out",
+   "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+  ],
+  [
+   2.85,
+   "out",
+   "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s"
+  ],
+  [
+   2.85,
+   "out",
+   "write(\"panic now\"): -1, errno 5 (Input/output error)"
+  ],
+  [
+   2.85,
+   "out",
+   "c_fault: server dead"
+  ],
+  [
+   2.85,
+   "out",
+   "fault_device: server alive"
+  ]
+ ]
+}

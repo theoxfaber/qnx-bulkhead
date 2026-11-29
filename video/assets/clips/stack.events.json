@@ -1,0 +1,26 @@
+{
+ "clip": "video/assets/clips/stack.mp4",
+ "duration": 12.575,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "fault-probe write /dev/fault_rs stack_overflow"
+  ],
+  [
+   2.388,
+   "out",
+   "write: errno 3 (No such process)"
+  ],
+  [
+   2.888,
+   "cmd",
+   "qb-alive fault_device"
+  ],
+  [
+   4.035,
+   "out",
+   "fault_device: server is gone"
+  ]
+ ]
+}

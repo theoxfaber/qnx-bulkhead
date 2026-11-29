@@ -13,3 +13,9 @@ Cargo.lock.bak
 /pi4/out/
 /video/out/
 __pycache__/
+# video: reproducible binaries (rebuild with video/render-clips.sh and video/edit/build.py)
+/video/assets/clips/*.mp4
+/video/edit/*.tsrct
+/video/edit/*.mp4
+/video/edit/.tesseract-work/
+/video/edit/Previews/

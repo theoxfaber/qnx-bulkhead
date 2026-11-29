@@ -1,0 +1,46 @@
+{
+ "clip": "video/assets/clips/c.mp4",
+ "duration": 16.25,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "qb-start c_fault /dev/fault_c"
+  ],
+  [
+   2.156,
+   "out",
+   "c_fault started (pid 2465814)"
+  ],
+  [
+   2.656,
+   "cmd",
+   "fault-probe write /dev/fault_c panic"
+  ],
+  [
+   4.334,
+   "out",
+   "write: errno 3 (No such process)"
+  ],
+  [
+   4.834,
+   "cmd",
+   "qb-alive c_fault"
+  ],
+  [
+   5.827,
+   "out",
+   "c_fault: server is gone"
+  ],
+  [
+   6.327,
+   "cmd",
+   "fault-probe read /dev/fault_c"
+  ],
+  [
+   7.71,
+   "out",
+   "open: errno 2 (No such file or directory)"
+  ]
+ ]
+}

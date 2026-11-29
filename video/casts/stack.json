@@ -1,0 +1,38 @@
+{
+ "scene": "stack",
+ "recorded_utc": "2026-11-29T23:06:46Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "fault-probe write /dev/fault_rs stack_overflow",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && fault-probe write /dev/fault_rs stack_overflow"
+   ],
+   "exit": 0,
+   "seconds": 0.303,
+   "output": [
+    [
+     0.3,
+     "write: errno 3 (No such process)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "qb-alive fault_device",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-alive fault_device"
+   ],
+   "exit": 0,
+   "seconds": 0.244,
+   "output": [
+    [
+     0.241,
+     "fault_device: server is gone\r\n"
+    ]
+   ]
+  }
+ ]
+}

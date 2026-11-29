@@ -1,0 +1,70 @@
+{
+ "scene": "rust",
+ "recorded_utc": "2026-11-29T23:06:46Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "qb-start fault_device /dev/fault_rs",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-start fault_device /dev/fault_rs"
+   ],
+   "exit": 0,
+   "seconds": 1.306,
+   "output": [
+    [
+     1.302,
+     "fault_device started (pid 2646038)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "fault-probe write /dev/fault_rs panic",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && fault-probe write /dev/fault_rs panic"
+   ],
+   "exit": 0,
+   "seconds": 0.254,
+   "output": [
+    [
+     0.251,
+     "write: errno 5 (Input/output error)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "qb-alive fault_device",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-alive fault_device"
+   ],
+   "exit": 0,
+   "seconds": 0.249,
+   "output": [
+    [
+     0.245,
+     "fault_device: still running\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "fault-probe read /dev/fault_rs",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && fault-probe read /dev/fault_rs"
+   ],
+   "exit": 0,
+   "seconds": 0.235,
+   "output": [
+    [
+     0.232,
+     "read: ok \"ok\"\r\n"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,28 +1,28 @@
 {
  "scene": "proof",
- "recorded_utc": "2026-11-29T22:51:09Z",
+ "recorded_utc": "2026-11-29T23:07:00Z",
  "steps": [
   {
    "on": "mac",
-   "cmd": "tools/test-on-target.sh 2>&1 | grep -E 'test result|binaries run|overall'",
-   "show": "tools/test-on-target.sh 2>&1 | grep -E 'test result|binaries run|overall'",
+   "cmd": "tools/test-on-target.sh 2>&1 | grep -E 'test result|overall'",
+   "ran": [
+    "bash",
+    "-c",
+    "tools/test-on-target.sh 2>&1 | grep -E 'test result|overall'"
+   ],
    "exit": 0,
-   "seconds": 3.918,
+   "seconds": 3.904,
    "output": [
     [
-     2.566,
+     2.643,
      "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\r\n"
     ],
     [
-     3.912,
-     "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s\r\n"
+     3.897,
+     "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s\r\n"
     ],
     [
-     3.916,
-     "# test binaries run: 2 of 2\r\n"
-    ],
-    [
-     3.917,
+     3.903,
      "# overall: PASS\r\n"
     ]
    ]
@@ -30,12 +30,16 @@
   {
    "on": "mac",
    "cmd": "python3 -I tools/check-proof.py",
-   "show": "python3 -I tools/check-proof.py",
+   "ran": [
+    "bash",
+    "-c",
+    "python3 -I tools/check-proof.py"
+   ],
    "exit": 0,
-   "seconds": 0.039,
+   "seconds": 0.03,
    "output": [
     [
-     0.037,
+     0.028,
      "65 quotes checked, 0 problems\r\n"
     ]
    ]

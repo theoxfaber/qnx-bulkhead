@@ -1,0 +1,36 @@
+{
+ "clip": "video/assets/clips/proof.mp4",
+ "duration": 13.743,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "tools/test-on-target.sh 2>&1 | grep -E 'test result|overall'"
+  ],
+  [
+   2.85,
+   "out",
+   "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+  ],
+  [
+   3.45,
+   "out",
+   "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s"
+  ],
+  [
+   3.456,
+   "out",
+   "# overall: PASS"
+  ],
+  [
+   3.956,
+   "cmd",
+   "python3 -I tools/check-proof.py"
+  ],
+  [
+   5.203,
+   "out",
+   "65 quotes checked, 0 problems"
+  ]
+ ]
+}

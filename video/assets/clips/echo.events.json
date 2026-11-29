@@ -1,0 +1,61 @@
+{
+ "clip": "video/assets/clips/echo.mp4",
+ "duration": 19.588,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "uname -sm"
+  ],
+  [
+   1.283,
+   "out",
+   "QNX QEMU_virt"
+  ],
+  [
+   1.783,
+   "cmd",
+   "qb-start rustecho"
+  ],
+  [
+   3.164,
+   "out",
+   "rustecho started (pid 2273301)"
+  ],
+  [
+   3.664,
+   "cmd",
+   "echo 'hello from rust' > /dev/rustecho"
+  ],
+  [
+   5.602,
+   "cmd",
+   "echo 'second line' >> /dev/rustecho"
+  ],
+  [
+   7.446,
+   "cmd",
+   "cat /dev/rustecho"
+  ],
+  [
+   8.463,
+   "out",
+   "hello from rust"
+  ],
+  [
+   8.463,
+   "out",
+   "second line"
+  ],
+  [
+   8.963,
+   "cmd",
+   "on -u qnxuser sh -c 'echo intruder > /dev/rustecho'"
+  ],
+  [
+   11.049,
+   "out",
+   "sh: cannot create /dev/rustecho: Permission denied"
+  ]
+ ]
+}

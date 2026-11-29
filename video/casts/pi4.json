@@ -1,41 +1,37 @@
 {
  "scene": "pi4",
- "recorded_utc": "2026-11-29T22:51:05Z",
+ "recorded_utc": "2026-11-29T23:06:56Z",
  "steps": [
   {
    "on": "mac",
-   "cmd": "pi4/boot-and-run.sh 2>/dev/null | grep -E 'RaspberryPi4B|test result|panic now|server (alive|dead)|QB-PI4 END'",
-   "show": "pi4/boot-and-run.sh 2>/dev/null | grep -E 'RaspberryPi4B|test result|panic now|server (alive|dead)|QB-PI4 END'",
+   "cmd": "pi4/boot-and-run.sh 2>/dev/null | grep -E 'RaspberryPi4B|test result|panic now|server (alive|dead)'",
+   "ran": [
+    "bash",
+    "-c",
+    "pi4/boot-and-run.sh 2>/dev/null | grep -E 'RaspberryPi4B|test result|panic now|server (alive|dead)'"
+   ],
    "exit": 0,
-   "seconds": 10.206,
+   "seconds": 10.24,
    "output": [
     [
-     10.202,
-     "QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le\r\n"
+     10.236,
+     "QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi4B aarch64le\r\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\r\n"
     ],
     [
-     10.202,
-     "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\r\n"
+     10.236,
+     "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s\r\n"
     ],
     [
-     10.202,
-     "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s\r\n"
-    ],
-    [
-     10.202,
+     10.236,
      "write(\"panic now\"): -1, errno 5 (Input/output error)\r\n"
     ],
     [
-     10.202,
+     10.236,
      "c_fault: server dead\r\n"
     ],
     [
-     10.202,
+     10.236,
      "fault_device: server alive\r\n"
-    ],
-    [
-     10.202,
-     "=== QB-PI4 END\r\n"
     ]
    ]
   }

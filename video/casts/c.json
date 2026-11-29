@@ -1,0 +1,70 @@
+{
+ "scene": "c",
+ "recorded_utc": "2026-11-29T23:06:43Z",
+ "steps": [
+  {
+   "on": "qnx",
+   "cmd": "qb-start c_fault /dev/fault_c",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-start c_fault /dev/fault_c"
+   ],
+   "exit": 0,
+   "seconds": 1.335,
+   "output": [
+    [
+     1.331,
+     "c_fault started (pid 2465814)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "fault-probe write /dev/fault_c panic",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && fault-probe write /dev/fault_c panic"
+   ],
+   "exit": 0,
+   "seconds": 0.307,
+   "output": [
+    [
+     0.303,
+     "write: errno 3 (No such process)\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "qb-alive c_fault",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && qb-alive c_fault"
+   ],
+   "exit": 0,
+   "seconds": 0.247,
+   "output": [
+    [
+     0.243,
+     "c_fault: server is gone\r\n"
+    ]
+   ]
+  },
+  {
+   "on": "qnx",
+   "cmd": "fault-probe read /dev/fault_c",
+   "ran": [
+    "phase0/qnx-ssh.sh",
+    "cd /tmp/qb && PATH=/tmp/qb:$PATH && fault-probe read /dev/fault_c"
+   ],
+   "exit": 0,
+   "seconds": 0.23,
+   "output": [
+    [
+     0.227,
+     "open: errno 2 (No such file or directory)\r\n"
+    ]
+   ]
+  }
+ ]
+}

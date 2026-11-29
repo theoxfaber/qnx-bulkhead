@@ -9,7 +9,7 @@ Usage (repo root, VM booted): python3 -I video/record.py
 import json, os, pty, select, shlex, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scenes import SCENES, SETUP  # noqa: E402
+from scenes import QB_PREFIX, SCENES, SETUP  # noqa: E402
 
 
 def run_pty(argv):
@@ -51,18 +51,18 @@ def setup():
 for scene in SCENES:
     if scene["kind"] != "term":
         continue
-    if scene["id"] == "rustecho":
-        setup()  # after the boot scene: a reboot empties the target's /tmp
+    if scene is SCENES[0]:
+        setup()
     steps = []
     for c in scene["cmds"]:
         if c["on"] == "qnx":
-            argv = ["phase0/qnx-ssh.sh", c["cmd"]]
+            argv = ["phase0/qnx-ssh.sh", QB_PREFIX + c["cmd"]]
         else:
             argv = ["bash", "-c", c["cmd"]]
         code, dur, chunks = run_pty(argv)
-        steps.append({"on": c["on"], "cmd": c["cmd"], "show": c.get("show", c["cmd"]),
+        steps.append({"on": c["on"], "cmd": c["cmd"], "ran": argv,
                       "exit": code, "seconds": dur, "output": chunks})
-        print(f"[{scene['id']}] exit={code} {dur:6.2f}s  {c.get('show', c['cmd'])}")
+        print(f"[{scene['id']}] exit={code} {dur:6.2f}s  {c['cmd']}")
     rec = {"scene": scene["id"], "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "steps": steps}
     with open(f"video/casts/{scene['id']}.json", "w") as f:

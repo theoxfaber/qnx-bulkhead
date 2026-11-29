@@ -1,0 +1,7 @@
+#!/bin/sh
+# qb-alive <binary>: is the server started by qb-start still running?
+if kill -0 "$(cat /tmp/qb/$1.pid)" 2>/dev/null; then
+    echo "$1: still running"
+else
+    echo "$1: server is gone"
+fi
