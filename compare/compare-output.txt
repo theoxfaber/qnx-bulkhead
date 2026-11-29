@@ -1,0 +1,75 @@
+
+################ c_echo (/dev/c_echo)
+$ echo hello > /dev/c_echo && echo appended >> /dev/c_echo && cat /dev/c_echo
+hello
+appended
+[exit 0]
+$ on -u qnxuser sh -c 'echo intruder > /dev/c_echo'
+sh: cannot create /dev/c_echo: Permission denied
+[exit 1]
+$ ./client-check --raw
+_IO_WRITE64 nbytes=9: MsgSend -> 9
+_IO_READ64  nbytes=64: MsgSend -> 9, data "via write"
+_IO_WRITE claiming 100, carrying 5: MsgSend -> -1, errno 77 (Bad message)
+[exit 0]
+$ ./client-check 'panic now'
+stat: st_size=9 mode=20644
+write("panic now"): -1, errno 3 (No such process)
+[exit 0]
+$ kill -0 3272725 && echo 'server 3272725 still running' || echo 'server 3272725 is gone'
+sh: kill: 3272725: No such process
+server 3272725 is gone
+[exit 0]
+$ cat /dev/c_echo
+cat: /dev/c_echo: No such file or directory
+[exit 1]
+$ ls -l /dev/c_echo
+ls: /dev/c_echo: No such file or directory
+[exit 1]
+---- c_echo stderr
+c_echo: serving /dev/c_echo (pid 3272725)
+c_echo: write offset   0 <- 6 bytes (size now 6)
+c_echo: write offset   6 <- 9 bytes (size now 15)
+c_echo: write offset   0 <- 9 bytes (size now 9)
+In function io_write -- compare/c_echo.c:73 !(nbytes >= 5 && memcmp(buf, "panic", 5) == 0) -- assertion failed
+
+################ rustecho (/dev/rustecho)
+$ echo hello > /dev/rustecho && echo appended >> /dev/rustecho && cat /dev/rustecho
+hello
+appended
+[exit 0]
+$ on -u qnxuser sh -c 'echo intruder > /dev/rustecho'
+sh: cannot create /dev/rustecho: Permission denied
+[exit 1]
+$ ./client-check --raw
+_IO_WRITE64 nbytes=9: MsgSend -> 9
+_IO_READ64  nbytes=64: MsgSend -> 9, data "via write"
+_IO_WRITE claiming 100, carrying 5: MsgSend -> -1, errno 77 (Bad message)
+[exit 0]
+$ ./client-check 'panic now'
+stat: st_size=9 mode=20644
+write("panic now"): -1, errno 5 (Input/output error)
+stat: st_size=9
+[exit 0]
+$ kill -0 3424277 && echo 'server 3424277 still running' || echo 'server 3424277 is gone'
+server 3424277 still running
+[exit 0]
+$ cat /dev/rustecho
+via write[exit 0]
+$ ls -l /dev/rustecho
+crw-r--r--  1 root root 0,   1 2026-11-29 20:25 /dev/rustecho
+[exit 0]
+---- rustecho stderr
+rustecho: serving /dev/rustecho (pid 3424277)
+rustecho: write offset   0 <- 6 bytes (size now 6)
+rustecho: write offset   6 <- 9 bytes (size now 15)
+rustecho: read  offset   0 -> 15 bytes
+rustecho: read  offset  15 -> 0 bytes
+rustecho: write offset   0 <- 9 bytes (size now 9)
+rustecho: read  offset   0 -> 9 bytes
+
+thread 'main' (1) panicked at examples/rustecho.rs:36:13:
+deliberate panic in Device::write (demo)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+rustecho: read  offset   0 -> 9 bytes
+rustecho: read  offset   9 -> 0 bytes

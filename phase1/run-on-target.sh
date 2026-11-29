@@ -13,4 +13,4 @@ phase0/qnx-ssh.sh 'cd /tmp; for c in "./qnx_ipc-tests --test-threads=1" ./ping_p
   echo "===== \$ $c"; $c & P=$!; i=0
   while kill -0 $P 2>/dev/null && [ $i -lt 20 ]; do sleep 1; i=$((i+1)); done
   if kill -0 $P 2>/dev/null; then echo "[HUNG after 20s, killed]"; kill -9 $P; fi
-  wait $P; echo "[exit $?]"; done'
+  wait $P; echo "[exit $?]"; done' | tee phase1/run-output.txt

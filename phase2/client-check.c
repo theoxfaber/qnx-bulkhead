@@ -1,5 +1,6 @@
 /* Prints exactly what a client sees: write() result + errno, and st_size. */
 #include <errno.h>
+#include <stdlib.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,8 +38,9 @@ static int raw_checks(const char *path) {
 }
 
 int main(int argc, char **argv) {
-    if (argc > 1 && strcmp(argv[1], "--raw") == 0) return raw_checks("/dev/rustecho");
-    const char *path = "/dev/rustecho", *text = argc > 1 ? argv[1] : "x";
+    const char *path = getenv("DEV") ? getenv("DEV") : "/dev/rustecho";
+    if (argc > 1 && strcmp(argv[1], "--raw") == 0) return raw_checks(path);
+    const char *text = argc > 1 ? argv[1] : "x";
     struct stat st;
     if (stat(path, &st) == 0) printf("stat: st_size=%lld mode=%o\n", (long long)st.st_size, (unsigned)st.st_mode);
     int fd = open(path, O_WRONLY | O_TRUNC);

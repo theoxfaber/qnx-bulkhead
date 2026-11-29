@@ -33,4 +33,9 @@ qemu-system-aarch64 \
     -pidfile output/qemu.pid -daemonize
 
 echo "QEMU started ($ACCEL), pid $(cat output/qemu.pid). Console: $VM/serial.log"
+for _ in $(seq 1 120); do
+    grep -q "Startup complete" serial.log 2>/dev/null && break
+    sleep 1
+done
+grep -q "Startup complete" serial.log && tail -1 serial.log || { echo "QNX did not finish booting in 120 s; see serial.log" >&2; exit 1; }
 echo "ssh: ssh -i $(dirname "$VM")/qnxvm_key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1"
