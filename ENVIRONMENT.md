@@ -68,10 +68,30 @@ Same ISA as the M2 host, and representative of real QNX deployments. QEMU's
 `hvf` accelerator can't run QNX (see table), so emulation is TCG either way;
 TCG aarch64-on-aarch64 boots in seconds and is ample for IPC work.
 
-## Rust toolchain
+## Rust toolchain (verified 2026-11-30)
 
-Upstream Rust names the QNX 8.0 targets **`aarch64-unknown-qnx`** and
-**`x86_64-pc-qnx`** (`target_os = "qnx"`). They are Tier 3, so the build
-uses nightly + `-Zbuild-std` inside the container with `qcc` as the linker.
-QSC also offers `com.ferrous.qnx800.host.linux.x86_64.rust` (Ferrous Systems)
-and `com.qnx.qnx800.host.linux.x86_64.rust` as fallbacks. Status: Phase 1.
+- Upstream nightly (`rustc 1.102.0-nightly 2026-11-28`) in the container,
+  target **`aarch64-unknown-qnx`** (`target_os = "qnx"`), Tier 3:
+  `cargo build -Zbuild-std=core,alloc,std,panic_abort --target aarch64-unknown-qnx`.
+- `.cargo/config.toml`: `linker = "qcc"`. rustc drives `qcc` correctly with
+  no extra flags.
+- **std builds and runs on the target on the first attempt** (47 s cold build
+  under Rosetta). `phase1/hello-rs` prints `cfg target_os = qnx` and calls
+  `libc::ChannelCreate` successfully.
+- No RELRO issue was seen (no `syntax error ... unexpected` at load), so
+  `-C relro_level=off` is **not** needed with this toolchain/SDP.
+- libc 0.2.191's neutrino IPC declarations are available under
+  `target_os = "qnx"` (not gated on `nto`), but 30 of them use `c_int` for
+  `rcvid_t`, which is 64-bit in SDP 8.0 (see README).
+- QSC also offers `com.ferrous.qnx800.host.linux.x86_64.rust` (Ferrous
+  Systems); not needed so far.
+
+### `_r` error conventions (measured, `phase1/abi-check.c`)
+
+| Call | bad-argument result |
+| :--- | :--- |
+| `MsgReply_r`, `ConnectAttach_r` | `-ESRCH` (−3) |
+| `MsgError_r`, `ChannelDestroy_r` | `+ESRCH` (3) |
+| `ConnectDetach_r` | `+EINVAL` (22) |
+
+`Errno::check_status` treats any non-zero `EOK`-style return as an error.

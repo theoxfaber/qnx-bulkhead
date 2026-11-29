@@ -6,14 +6,15 @@
 //! | Module | Wraps | Who uses it |
 //! | :--- | :--- | :--- |
 //! | [`channel`] | `ChannelCreate`, `MsgReceive`, `MsgReply`, `MsgError` | servers |
-//! | [`connection`] | `ConnectAttach`, `MsgSend`, `MsgSendPulse` | clients |
+//! | [`connection`] | `ConnectAttach`, `MsgSend` | clients |
 //! | [`resmgr`] | `dispatch_*`, `resmgr_attach`, `iofunc_*` | device / filesystem servers |
 //! | [`error`] | `errno` values | everyone |
 //!
-//! The raw kernel calls (`MsgSend` and friends) come from the [`libc`] crate,
-//! which already declares them for `target_os = "qnx"`. The resource-manager
-//! layer has no upstream Rust bindings, so this crate carries its own,
-//! generated with `bindgen` from the QNX SDP 8.0 headers.
+//! The raw kernel calls come from the [`libc`] crate, except the four that
+//! carry a receive ID (`MsgReceive_r`, `MsgReply_r`, `MsgError_r`,
+//! `MsgRead_r`): QNX 8.0 made `rcvid_t` 64-bit and `libc` still declares it
+//! as `c_int` (rust-lang/libc#5552, fix in #5571), so those are declared
+//! privately with the header-correct types until the fix is released.
 //!
 //! # Safety model
 //!
@@ -29,8 +30,11 @@
 //!
 //! # Status
 //!
-//! **API design only.** Function bodies are `todo!()`. Nothing here has been
-//! compiled for or run on QNX yet; see `README.md` for the roadmap.
+//! [`channel`] and [`connection`] are implemented and exercised on QNX 8.0
+//! aarch64le (`examples/ping_pong.rs`). [`resmgr`] is still a design
+//! (`todo!()` bodies). On non-QNX hosts every kernel call fails with
+//! `ENOSYS`, so the crate builds for docs and unit tests but never pretends
+//! to work.
 //!
 //! [`libc`]: https://docs.rs/libc
 
@@ -41,5 +45,6 @@ pub mod channel;
 pub mod connection;
 pub mod error;
 pub mod resmgr;
+mod sys;
 
 pub use error::{Errno, Result};

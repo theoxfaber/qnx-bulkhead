@@ -25,3 +25,7 @@ path = "examples/ping_pong.rs"
 [[example]]
 name = "rustecho"
 path = "examples/rustecho.rs"
+
+[[example]]
+name = "rcvid_width"
+path = "examples/rcvid_width.rs"

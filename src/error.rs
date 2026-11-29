@@ -19,13 +19,32 @@ impl Errno {
         Errno(raw)
     }
 
-    /// Converts the return value of a QNX `_r` call (`-errno` on failure) into
-    /// a `Result`. Non-negative values are returned unchanged.
+    /// Converts a `-errno`-style return value into a `Result`. Non-negative
+    /// values are returned unchanged.
     pub fn from_ret(ret: i64) -> Result<i64> {
         if ret < 0 {
             Err(Errno(i32::try_from(ret.unsigned_abs()).unwrap_or(i32::MAX)))
         } else {
             Ok(ret)
+        }
+    }
+
+    /// For `_r` calls that return a value or `-errno` (e.g. `MsgSend_r`,
+    /// `MsgReceive_r`, `ConnectAttach_r`, `ChannelCreate_r`).
+    pub(crate) fn check_value(ret: i64) -> Result<i64> {
+        Self::from_ret(ret)
+    }
+
+    /// For `_r` calls that return `EOK` (0) on success. QNX 8.0 is not
+    /// consistent about the sign of the error: measured on the target,
+    /// `MsgReply_r` returns `-ESRCH` but `MsgError_r` / `ChannelDestroy_r`
+    /// return `+ESRCH` and `ConnectDetach_r` returns `+EINVAL`. Any non-zero
+    /// value is therefore an error whose magnitude is the errno.
+    pub(crate) fn check_status(ret: i32) -> Result<()> {
+        if ret == 0 {
+            Ok(())
+        } else {
+            Err(Errno(i32::try_from(ret.unsigned_abs()).unwrap_or(i32::MAX)))
         }
     }
 
@@ -70,6 +89,14 @@ mod tests {
         assert_eq!(Errno::from_ret(-22), Err(Errno::new(22)));
         assert_eq!(Errno::from_ret(0), Ok(0));
         assert_eq!(Errno::from_ret(7), Ok(7));
+    }
+
+    #[test]
+    fn check_status_accepts_both_error_signs() {
+        assert_eq!(Errno::check_status(0), Ok(()));
+        assert_eq!(Errno::check_status(-3), Err(Errno::new(3)));
+        assert_eq!(Errno::check_status(3), Err(Errno::new(3)));
+        assert_eq!(Errno::check_status(i32::MIN), Err(Errno::new(i32::MAX)));
     }
 
     #[test]

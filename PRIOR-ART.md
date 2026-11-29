@@ -71,11 +71,13 @@ Checked from this machine, not copied from elsewhere:
   supports both `target_os = "nto"` and `target_os = "qnx"`. It has **no**
   `dispatch_*`, `resmgr_*` or `iofunc_*` declarations, so those need our
   own bindings.
-- **Possible libc ABI mismatch, to check against SDP headers in M1:** libc
-  declares `MsgReceive` → `c_int` and `MsgReply(__rcvid: c_int, ...)`, while
-  the QNX 8.0 docs use `rcvid_t`. If `rcvid_t` is 64-bit on QNX 8.0, the libc
-  declarations truncate receive IDs. That would be an upstream libc bug, and a
-  fix PR would be a second open-source contribution from this project.
+- **libc ABI mismatch, confirmed 2026-11-30:** SDP 8.0 `sys/neutrino.h`
+  line 110 `typedef _Int64t rcvid_t;`; libc 0.2.191 uses `c_int` in 30
+  declarations. On the target a real rcvid is `0x4000000100000001` and
+  libc's declaration yields `1`. Already tracked upstream:
+  rust-lang/libc issue #5552, PR #5571 (open, `S-blocked`).
+- **Also observed:** SDP 8.0 declares `MsgSendPulse_r(int, int, int, long value)`;
+  libc 0.2.191 declares `value` as `c_int`. (Whether #5571 covers this was not checked.)
 - **rustc 1.100.0 (stable)** lists QNX 8.0 targets as `aarch64-unknown-qnx`
   and `x86_64-pc-qnx` (`target_os = "qnx"`, `target_env = ""`). The
   `*-nto-qnx800` names are gone upstream.

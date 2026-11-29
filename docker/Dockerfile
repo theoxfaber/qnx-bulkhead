@@ -24,7 +24,7 @@ WORKDIR /home/${USER_NAME}
 
 # Rust: QNX 8.0 targets are Tier 3 upstream, so nightly + rust-src (-Zbuild-std).
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly \
-        --component rust-src
+        --component rust-src --component clippy --component rustfmt
 ENV PATH=/home/${USER_NAME}/.cargo/bin:${PATH}
 
 # Load the SDP environment in every interactive shell when it is mounted.
