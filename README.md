@@ -112,14 +112,20 @@ $ ls -l /dev/rustecho
 ls: /dev/rustecho: No such file or directory
 ```
 
-Server stderr around the panic: it's caught at the `extern "C"` boundary, and
-the next request is served normally.
+Server stderr (lines 85–93 of `demo-output.txt`). There are two panics, one per
+panicking client (the shell `echo`, then `client-check`). Each is caught at
+the `extern "C"` boundary, and the following requests are served normally.
 
 ```
 thread 'main' (1) panicked at examples/rustecho.rs:36:13:
 deliberate panic in Device::write (demo)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+thread 'main' (1) panicked at examples/rustecho.rs:36:13:
+deliberate panic in Device::write (demo)
+rustecho: read  offset   0 -> 30 bytes
+rustecho: read  offset  30 -> 0 bytes
+rustecho: write offset   0 <- 24 bytes (size now 24)
 ```
 
 The resource-manager bindings are generated with `bindgen` from the SDP 8.0
