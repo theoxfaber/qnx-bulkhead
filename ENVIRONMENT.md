@@ -13,91 +13,65 @@ marked **verified** (we ran it and saw the output) or **not yet verified**.
 > container ([qnx/projects/docker-mac](https://gitlab.com/qnx/projects/docker-mac)).
 > That is the path used here.
 
-## 0. Prerequisites on the Mac
-
-| Need | Why | Status |
-| :--- | :--- | :--- |
-| **≥ 30 GB free disk** | SDP 8.0 + Linux host tools + Docker image + QEMU image (QNX quotes ~10 GB for a QEMU image build alone) | not yet verified |
-| Docker Desktop, Rosetta enabled | runs the x86_64 Linux QNX tools | installed |
-| `brew install qemu` | boots the QNX target | installed (QEMU 11.0.1, `hvf` available) |
-| rustup | Rust toolchains | installed |
-
-## 1. Free QNX Everywhere licence (you do this)
-
-1. Go to <https://www.qnx.com/getqnx>.
-2. Log in, or click **create a myQNX account**, then return to the page.
-3. Fill in the **QNX Everywhere licence form** and accept the
-   *QNX Development License – Non-Commercial (QDL) for SDP 8.0*.
-4. Wait for the licence. QNX says to "allow up to 1 hour" for it to appear in
-   your myQNX profile after deployment. Check **myQNX → License Manager**: it
-   must show as **deployed to you**, or QSC downloads will be refused.
-
-Eligibility: individual, non-commercial use (hobby, learning, academic). A
-hackathon entry under an MIT licence is non-commercial personal work.
-
-## 2. QNX Software Center (QSC) and SDP 8.0 (you do this)
-
-1. Download **QNX Software Center for macOS Hosts** from myQNX
-   (<https://www.qnx.com/download/feature.html?programid=58068>) and install it.
-2. Open QSC, log in with myQNX, and open **License** to activate the licence.
-3. Home → **Add Installation...** → **QNX Software Development Platform 8.0
-   [com.qnx.qnx800]** → Next → install to **`/Users/apple/qnx800`**.
-4. Left sidebar checkmark (**Manage Installation**) → **Available** → search
-   `Host Tools` → install **QNX SDP Host Tools (Linux 64-bit)**.
-5. Also in **Available**, search `qemu` and `rust` and tell me the exact
-   package names you see. We need a QEMU target-image package for building the
-   VM and want to know whether QNX ships its own Rust toolchain for 8.0.
-
-## 3. Build container (I can run this once step 2 is done)
+## Quick reference (all verified 2026-11-30)
 
 ```zsh
-git clone https://gitlab.com/qnx/projects/docker-mac.git ~/Documents/qnx-docker-mac
-cd ~/Documents/qnx-docker-mac/docker-mac
-./docker-build-qnx-image.sh       # image "qnx800", --platform linux/amd64
-./docker-create-container.sh      # container "qnx-build", mounts $HOME, --privileged --net=host
+docker/create-container.sh                                   # build image + start qnx-build
+docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc-setup.sh   # QSC + licence + SDP (interactive)
+docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc.sh -destination ~/qnx800 -installPackage \
+  com.qnx.qnx800.target.qemuvirt,com.qnx.qnx800.target.driver.virtio,com.qnx.qnx800.target.net.devsvirtio,com.qnx.qnx800.host.mkqnximage
+docker exec qnx-build bash ~/qnx-ipc-rs/phase0/build-image.sh  # mkqnximage aarch64le
+phase0/boot-qemu.sh                                          # boot on macOS (TCG)
+docker exec qnx-build bash ~/qnx-ipc-rs/phase0/build-hello.sh  # qcc hello world
+phase0/qnx-ssh.sh --put phase0/out/hello-aarch64le && phase0/qnx-ssh.sh /tmp/hello-aarch64le
 ```
 
-Inside the container, the SDP environment is loaded with
-`source ~/qnx800/qnxsdp-env.sh`. Status: **not yet verified.**
+Observed output:
 
-## 4. Target architecture: `aarch64le`
+```
+QNX qnxrust 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+hello from QNX: QNX 8.0.0 QEMU_virt (pid 659476)
+```
 
-| | `aarch64le` | `x86_64` |
+## What we found along the way
+
+| Step | What happened | Resolution |
 | :--- | :--- | :--- |
-| QEMU on an M2 | Same ISA as the host: can use Apple's Hypervisor.framework (`-accel hvf`), near-native speed | Full software emulation (TCG), several times slower |
-| Official QNX QEMU image docs | Not covered | Covered, but for **Ubuntu + KVM + bridge networking** only |
-| Matches QNX's macOS blog | Yes (it compiles with `ntoaarch64-gcc`) | No |
+| QSC download | myQNX only offered **QSC 2.0.4 for Linux** (`qnx-setup-2.0.4-*-linux.run`) | Run it *inside* the Linux container; its `qnxsoftwarecenter_clt` does everything headlessly, so no macOS GUI is needed |
+| Docker | Host uses **Colima** (vz), `rosetta: true` but Rosetta wasn't installed, so amd64 ran under `qemu-x86_64` | `softwareupdate --install-rosetta`, `colima restart`, after which `rosetta` appears in binfmt_misc |
+| QNX's docker-mac image | Ubuntu 20.04 (EOL) + ROS 2 + Python 3.11; several GB | `docker/Dockerfile`: Ubuntu 24.04, build tools + nightly Rust, 403 MB before Rust |
+| `-syncLicenseKeys` | returned no keys although the licence was registered | `-addLicenseKey <key>` from myQNX "Registered Products", then `Activated` |
+| `-installBaseline` | `Cannot find anything in local repository` | run `-mirror` first |
+| `mkqnximage --arch=aarch64le` | `Host file 'startup-qemu-virt' not available` | install `com.qnx.qnx800.target.qemuvirt` (+ virtio drivers, newer mkqnximage) |
+| QEMU machine | QEMU 11 removed `virt-4.2` (mkqnximage's ARMv8.0 default) | `-machine virt-7.2 -cpu cortex-a57` |
+| `-accel hvf` | `Assertion failed: (isv), function hvf_handle_exception` (QNX does MMIO with instructions whose syndrome hvf can't decode) | use TCG; boots to `Startup complete` in ~5 s on an M2 |
+| Networking | mkqnximage's runimage disables networking on macOS (Linux bridges only) | QEMU user networking, `hostfwd` 127.0.0.1:2222 → 22, key-only root login |
 
-**Choice: `aarch64le`.** It's the only option that runs fast on this machine,
-and real QNX automotive/embedded deployments are overwhelmingly ARM.
-**Risk:** nobody documents QNX 8.0 under `hvf`. If the image doesn't boot
-under `hvf` within a time-box, we run the *same* aarch64 image under TCG
-(slower, but no rebuild). x86_64 is the last fallback.
+## Background
 
-## 5. QEMU target (not yet verified)
+| Need | Why |
+| :--- | :--- |
+| ~30 GB free disk | SDP baseline is 3.6 GB; container, image and Rust builds on top |
+| Colima or Docker Desktop **with Rosetta** | runs the x86_64 Linux QNX host tools at usable speed |
+| `brew install qemu` (11.0.1 used) | boots the target natively on macOS |
 
-The QEMU image is generated inside the container with QNX's `mkqnximage`
-tool, then booted from macOS with `qemu-system-aarch64`. The exact
-`mkqnximage` options and QEMU command line will be written here **after** we
-have run them and inspected the generated launch script. They aren't guessed in
-advance.
+### Licence (manual)
 
-## 6. Toolchain proof: hello world in C (not yet verified)
+1. <https://www.qnx.com/getqnx>: log in or create a myQNX account, submit the
+   QNX Everywhere form, and accept the non-commercial terms.
+2. myQNX → Registered Products shows the SDP 8.0 non-commercial licence and its
+   key. Never commit or publish that key.
 
-```zsh
-docker exec -it qnx-build bash -lc "$HOME/Documents/qnx-ipc-rs/phase0/build-hello.sh aarch64le"
-# then copy phase0/out/hello-aarch64le to the target and run it
-```
+### Target architecture: `aarch64le`
 
-## 7. Rust toolchain (not yet verified)
+Same ISA as the M2 host, and representative of real QNX deployments. QEMU's
+`hvf` accelerator can't run QNX (see table), so emulation is TCG either way;
+TCG aarch64-on-aarch64 boots in seconds and is ample for IPC work.
+
+## Rust toolchain
 
 Upstream Rust names the QNX 8.0 targets **`aarch64-unknown-qnx`** and
-**`x86_64-pc-qnx`** (`target_os = "qnx"`; checked with `rustc 1.100.0
---print target-list`). The old `*-nto-qnx800` names no longer exist upstream.
-They are Tier 3, so building needs nightly with `-Zbuild-std`, plus QNX's
-`qcc` as the linker, inside the container.
-
-If QSC offers a QNX-shipped Rust toolchain, we compare the two. Note that
-an older QNX-shipped `rustc` may report `target_os = "nto"`, which current
-`libc` does not treat as QNX 8 (see PRIOR-ART.md). That would affect which
-`libc` version we pin.
+**`x86_64-pc-qnx`** (`target_os = "qnx"`). They are Tier 3, so the build
+uses nightly + `-Zbuild-std` inside the container with `qcc` as the linker.
+QSC also offers `com.ferrous.qnx800.host.linux.x86_64.rust` (Ferrous Systems)
+and `com.qnx.qnx800.host.linux.x86_64.rust` as fallbacks. Status: Phase 1.
