@@ -6,3 +6,4 @@ Cargo.lock.bak
 *.ifs
 *.vmdk
 *.qcow2
+/phase1/*/target/

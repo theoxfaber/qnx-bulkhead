@@ -1,0 +1,7 @@
+# QNX 8.0 cross builds (run inside qnx-build with qnxsdp-env.sh sourced).
+# Tier-3 targets: build with `cargo +nightly build -Zbuild-std=core,alloc,std,panic_abort --target ...`
+[target.aarch64-unknown-qnx]
+linker = "qcc"
+
+[target.x86_64-pc-qnx]
+linker = "qcc"
