@@ -20,5 +20,7 @@
   grid cells checked against compare/FAULTS.md; loudness −21.4 LUFS / −4.6 dBTP;
   waveform with cue markers (cues at 3.2, 12.2, ~43, ~59, ~81 and ~85 s); the
   tail fades (last second averages −39.5 dB).
-- **Not done:** listening (no audio playback available to the agent), and
-  phone-size viewing.
+- **Phone-size check (640 px wide frames, `Previews/phone-sheet.png`):**
+  headlines, verdict bars, diagram, grid labels/totals and end card readable;
+  the footnote and the note under the grid become very small (secondary text).
+- **Not done:** listening (no audio playback available to the agent).
