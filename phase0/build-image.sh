@@ -7,8 +7,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HOME/qnx800/qnxsdp-env.sh" >/dev/null
+mkdir -p "$HERE/out/vm"
 [ -f "$HERE/out/qnxvm_key.pub" ] || ssh-keygen -q -t ed25519 -N '' -C qnx-vm -f "$HERE/out/qnxvm_key"
-mkdir -p "$HERE/out/vm" && cd "$HERE/out/vm"
+cd "$HERE/out/vm"
 mkqnximage --clean --type=qemu --arch=aarch64le --hostname=qnxrust \
     --ssh-ident="$HERE/out/qnxvm_key.pub" --noprompt
 ls -la output/ifs.bin output/disk-qemu
