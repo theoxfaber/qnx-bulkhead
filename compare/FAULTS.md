@@ -93,6 +93,39 @@ rest of the system kept running. That's the microkernel's process
 isolation. What the crate adds is containment *within* the service, for the
 class of bugs Rust turns into panics.
 
+## What this means in practice
+
+For each fault Rust did not contain, what a real service would do. Two of
+these were measured on the target ([`mitigations-output.txt`](mitigations-output.txt),
+`compare/mitigations.sh`); the rest are advice, not measured here.
+
+- **Out of memory → use fallible allocation (measured).** Size buffers from
+  client input with `Vec::try_reserve`/`try_reserve_exact` and answer
+  `ENOMEM` on failure, as the C pattern does with `malloc`. The `oom_try`
+  case does exactly that: `client: write: errno 12 (Not enough memory)`,
+  server alive, second client served. Also cap request sizes (this crate's
+  resource manager already caps each read/write at 64 KiB).
+- **Integer overflow in release → turn on `overflow-checks` (measured).** Add
+  `overflow-checks = true` to `[profile.release]`, or use `checked_*` /
+  `saturating_*` arithmetic on anything derived from client data. With the
+  flag on, the same fault becomes a panic (`attempt to add with overflow`),
+  which the crate then contains: `client: write: errno 5 (Input/output error)`,
+  server alive.
+- **Stack overflow → bound the depth and size the stack (advice).** Avoid
+  unbounded recursion on client-controlled input. Run the dispatch loop on a
+  thread whose stack size you choose (`std::thread::Builder::stack_size`) and
+  test the worst case. Treat it as fatal: plan for the process to be
+  restarted.
+- **Infinite loop → an external watchdog (advice).** Nothing inside the
+  process can recover, and client timeouts don't help (see above). Have the
+  service send a periodic heartbeat (for example a pulse) to a supervisor
+  that kills and restarts it when the heartbeat stops. QNX's own tooling for
+  this is the High Availability Manager. Keep handler loops bounded.
+- **Also:** keep `panic = "unwind"` in production builds of services that rely
+  on containment (and test it, since one setting flips 6 of these results), and
+  keep `unsafe` out of device code (`#![forbid(unsafe_code)]` in the device's
+  crate), because `unsafe` faults are not contained.
+
 ## Limits of this study
 
 - One target (QNX 8.0 aarch64le under QEMU TCG) and a single-threaded server.
@@ -100,5 +133,5 @@ class of bugs Rust turns into panics.
 - After a caught panic the device's state is whatever the handler left (this
   device mutates nothing before faulting). Containment is not rollback.
 - No timing or performance measurements.
-- Debug builds, `overflow-checks = true`, `try_reserve`, and multi-threaded
-  servers were not measured.
+- Debug builds and multi-threaded servers were not measured. `overflow-checks`
+  and `try_reserve` were measured only as the two single cases above.

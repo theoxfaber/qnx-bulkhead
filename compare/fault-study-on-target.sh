@@ -49,6 +49,13 @@ run_case() { # variant binary path fault
     sed 's/^/    stderr: /' /tmp/fs.log
 }
 
+if [ "${1:-}" = mitigations ]; then
+    # The two tiny mitigations from FAULTS.md "What this means in practice".
+    run_case rust                 fault_device     /dev/fault_rs   oom_try
+    run_case rust-overflow-checks fault_device_ovf /dev/fault_rsov int_overflow
+    exit 0
+fi
+
 for f in $FAULTS; do
     run_case c          c_fault            /dev/fault_c      $f
     run_case rust       fault_device       /dev/fault_rs     $f

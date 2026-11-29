@@ -6,7 +6,8 @@
 //! is compare/c_fault.c; the faults are matched one to one.
 //!
 //! Faults: panic, index_oob, none_unwrap, div_zero, int_overflow,
-//! stack_overflow, infinite_loop, null_deref (needs `unsafe` in Rust), oom.
+//! stack_overflow, infinite_loop, null_deref (needs `unsafe` in Rust), oom;
+//! plus `oom_try`, the fallible-allocation mitigation.
 
 use qnx_bulkhead::resmgr::{Builder, Device};
 use qnx_bulkhead::Result;
@@ -63,6 +64,16 @@ impl Device for Faulty {
                 // allocation (it did, in the panic = "abort" build).
                 let v: Vec<u8> = black_box(Vec::with_capacity(black_box(64usize << 30)));
                 eprintln!("fault_device: allocated {} bytes", v.capacity());
+            }
+            // Mitigation for "oom" (compare/FAULTS.md, "What this means in
+            // practice"): fallible allocation answers ENOMEM instead of aborting.
+            "oom_try" => {
+                let mut v: Vec<u8> = Vec::new();
+                if v.try_reserve_exact(black_box(64usize << 30)).is_err() {
+                    eprintln!("fault_device: try_reserve_exact(64 GiB) failed");
+                    return Err(qnx_bulkhead::Errno::new(libc::ENOMEM));
+                }
+                eprintln!("fault_device: reserved {} bytes", black_box(&v).capacity());
             }
             _ => {}
         }
