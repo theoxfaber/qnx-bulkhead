@@ -16,15 +16,18 @@ marked **verified** (we ran it and saw the output) or **not yet verified**.
 ## Quick reference (all verified 2026-11-30)
 
 ```zsh
-docker/create-container.sh                                   # build image + start qnx-build
-docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc-setup.sh   # QSC + licence + SDP (interactive)
-docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc.sh -destination ~/qnx800 -installPackage \
-  com.qnx.qnx800.target.qemuvirt,com.qnx.qnx800.target.driver.virtio,com.qnx.qnx800.target.net.devsvirtio,com.qnx.qnx800.host.mkqnximage
-docker exec qnx-build bash ~/qnx-ipc-rs/phase0/build-image.sh  # mkqnximage aarch64le
-phase0/boot-qemu.sh                                          # boot on macOS (TCG)
-docker exec qnx-build bash ~/qnx-ipc-rs/phase0/build-hello.sh  # qcc hello world
+docker/create-container.sh                     # build image + start qnx-build
+docker/run.sh phase0/qsc-setup.sh              # QSC + licence + SDP (interactive)
+docker/run.sh phase0/install-packages.sh       # QEMU virt BSP, virtio, mkqnximage
+docker/run.sh phase0/build-image.sh            # mkqnximage aarch64le
+phase0/boot-qemu.sh                            # boot on macOS (TCG), waits for QNX
+docker/run.sh phase0/build-hello.sh            # qcc hello world
 phase0/qnx-ssh.sh --put phase0/out/hello-aarch64le && phase0/qnx-ssh.sh /tmp/hello-aarch64le
 ```
+
+> Don't write `docker exec qnx-build bash ~/qnx-ipc-rs/...`: the Mac's
+> shell expands `~` to `/Users/<you>` before Docker sees it. `docker/run.sh`
+> avoids that.
 
 Observed output:
 

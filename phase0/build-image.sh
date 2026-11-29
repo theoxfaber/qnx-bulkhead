@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the aarch64le QNX 8.0 QEMU image. Run INSIDE qnx-build:
-#   docker exec qnx-build bash ~/qnx-ipc-rs/phase0/build-image.sh
+#   docker/run.sh phase0/build-image.sh
 # Needs SDP packages: com.qnx.qnx800 (baseline), com.qnx.qnx800.target.qemuvirt,
 # com.qnx.qnx800.target.driver.virtio, com.qnx.qnx800.target.net.devsvirtio,
 # com.qnx.qnx800.host.mkqnximage (0.6.0).

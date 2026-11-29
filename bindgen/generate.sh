@@ -1,6 +1,6 @@
 #!/bin/bash
 # Regenerate src/resmgr/ffi_aarch64.rs from the QNX SDP 8.0 headers.
-# Run INSIDE qnx-build:  docker exec qnx-build bash ~/qnx-ipc-rs/bindgen/generate.sh
+# Run from macOS:  docker/run.sh bindgen/generate.sh
 #
 # clang 18 does not predefine the macros QNX's own gcc does, and the headers
 # refuse to parse without them ("Endian not defined", "not configured for

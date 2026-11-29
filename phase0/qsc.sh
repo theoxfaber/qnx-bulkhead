@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run any qnxsoftwarecenter_clt command with your myQNX login, inside qnx-build:
-#   docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc.sh <clt args...>
+#   docker/run.sh phase0/qsc.sh <clt args...>   (see install-packages.sh)
 # The password is read hidden and never logged. Output is appended to
 # ~/qnx-qsc/qsc.log so it can be reviewed afterwards.
 set -uo pipefail

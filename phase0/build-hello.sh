@@ -1,7 +1,7 @@
 #!/bin/bash
 # Phase 0: cross-compile hello.c for the QNX target.
 # Run INSIDE the qnx-build Docker container (see ENVIRONMENT.md), e.g.:
-#   docker exec -it qnx-build bash -lc "$HOME/Documents/qnx-ipc-rs/phase0/build-hello.sh"
+#   docker/run.sh phase0/build-hello.sh [aarch64le|x86_64]
 set -euo pipefail
 
 ARCH="${1:-aarch64le}"   # aarch64le (default) or x86_64

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Phase 0: install QNX Software Center (Linux) + SDP 8.0 headlessly, INSIDE the
 # qnx-build container. Run it yourself from Terminal (it is interactive):
-#   docker exec -it qnx-build bash ~/qnx-ipc-rs/phase0/qsc-setup.sh
+#   docker/run.sh phase0/qsc-setup.sh
 # Your password is read with `read -s`; it is never written to the log.
 set -uo pipefail
 LOG="$HOME/qnx-qsc/qsc-setup.log"
