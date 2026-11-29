@@ -1,79 +1,137 @@
-//! Server-side QNX 8.0 message-passing channel primitives.
+//! Server side of QNX synchronous message passing.
 //!
-//! This module will hold safe RAII wrappers around:
-//! - `ChannelCreate` / `ChannelDestroy` (`Channel`)
-//! - `MsgReceive` (`Channel::receive`, distinguishing messages with `rcvid > 0` from pulses with `rcvid == 0`)
-//! - `MsgReply` (`ReplyToken::reply`, enforcing single-reply linearity via ownership)
-//! - `MsgError` (`ReplyToken::error`)
+//! ```text
+//!   client                         server
+//!   MsgSend ──── SEND-blocked ───► MsgReceive  → Received::Message { reply, .. }
+//!           ◄─── REPLY-blocked ─── token.reply(status, bytes)   (exactly once)
+//! ```
+//!
+//! Wraps `ChannelCreate_r`, `ChannelDestroy_r`, `MsgReceive_r`, `MsgRead_r`,
+//! `MsgReply_r` and `MsgError_r`.
 
-/// Raw QNX channel identifier (`int chid`).
-pub type ChannelId = i32;
+use crate::error::{Errno, Result};
 
-/// Raw QNX receive identifier (`rcvid_t`).
-pub type ReceiveId = i32;
-
-/// Owned handle to a QNX communications channel.
+/// Raw receive ID as returned by `MsgReceive`.
 ///
-/// Dropping `Channel` will call `ChannelDestroy(chid)`.
+/// **Provisional:** QNX 8.0 documents this as `rcvid_t`; `libc` 0.2.191
+/// declares it as `c_int`. The real width is confirmed against
+/// `<sys/neutrino.h>` in milestone M1 before any FFI is written.
+pub type RawRcvid = i64;
+
+/// An owned QNX channel. Dropping it calls `ChannelDestroy`.
+///
+/// `receive` takes `&self`, so several threads may block on one channel at
+/// once (the usual QNX thread-pool pattern).
 #[derive(Debug)]
 pub struct Channel {
-    _chid: ChannelId,
+    chid: i32,
 }
 
-/// Linear token representing a REPLY-blocked client awaiting `MsgReply` or `MsgError`.
+/// Something that arrived on a channel.
+#[derive(Debug)]
+pub enum Received<'buf> {
+    /// A message from a client that is now REPLY-blocked waiting for us.
+    Message(Message<'buf>),
+    /// A pulse: a small, non-blocking notification. Pulses are never replied to.
+    Pulse(Pulse),
+}
+
+/// A client message, borrowed from the caller's receive buffer.
+#[derive(Debug)]
+pub struct Message<'buf> {
+    /// The bytes that fit in the receive buffer.
+    pub data: &'buf [u8],
+    /// Total length the client sent. If larger than `data.len()`, use
+    /// [`ReplyToken::read_at`] to fetch the rest from the client.
+    pub total_len: usize,
+    /// Process ID of the sender.
+    pub pid: i32,
+    /// The obligation to answer this client.
+    pub reply: ReplyToken,
+}
+
+/// A received pulse (`struct _pulse`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pulse {
+    /// Pulse code. Negative codes are reserved for the kernel
+    /// (e.g. `_PULSE_CODE_DISCONNECT`); user codes are `0..=127`.
+    pub code: i8,
+    /// The 32-bit integer payload.
+    pub value: i32,
+}
+
+/// The right, and obligation, to unblock one REPLY-blocked client.
+///
+/// Consumed by [`reply`](Self::reply) or [`error`](Self::error). If it is
+/// dropped without either, it sends `MsgError(EIO)` so the client never hangs.
+#[must_use = "the client stays blocked until it is replied to; dropping this replies EIO"]
 #[derive(Debug)]
 pub struct ReplyToken {
-    _rcvid: ReceiveId,
-}
-
-/// Outcome of `Channel::receive`.
-#[derive(Debug)]
-pub enum Received<'a> {
-    /// A client message (`rcvid > 0`) paired with a `ReplyToken`.
-    Message {
-        token: ReplyToken,
-        payload: &'a [u8],
-    },
-    /// A kernel or user pulse (`rcvid == 0`, no reply allowed).
-    Pulse {
-        payload: &'a [u8],
-    },
+    rcvid: RawRcvid,
 }
 
 impl Channel {
-    /// Creates a new QNX channel via `ChannelCreate(flags)`.
-    pub fn create(flags: u32) -> Result<Self, i32> {
+    /// Creates a private channel (`ChannelCreate(_NTO_CHF_PRIVATE)`), so only
+    /// connections made by this process can attach.
+    pub fn new() -> Result<Self> {
+        todo!("ChannelCreate_r")
+    }
+
+    /// Creates a channel with raw `_NTO_CHF_*` flags.
+    pub fn with_flags(flags: u32) -> Result<Self> {
         let _ = flags;
-        // Intent: call ChannelCreate(flags) and wrap the returned chid in an RAII Channel.
-        todo!()
+        todo!("ChannelCreate_r")
     }
 
-    /// Blocks waiting for a message or pulse on this channel via `MsgReceive`.
-    pub fn receive<'a>(&self, buf: &'a mut [u8]) -> Result<Received<'a>, i32> {
+    /// The raw channel ID, for passing to clients.
+    pub fn id(&self) -> i32 {
+        self.chid
+    }
+
+    /// Blocks until a message or pulse arrives.
+    ///
+    /// Returns `EINVAL` without calling the kernel if `buf` is smaller than
+    /// `struct _pulse`, because the kernel would silently drop the pulse.
+    pub fn receive<'buf>(&self, buf: &'buf mut [u8]) -> Result<Received<'buf>> {
         let _ = buf;
-        // Intent: call MsgReceive(chid, buf, ...) ensuring buf >= sizeof(_pulse), returning Message or Pulse.
-        todo!()
+        todo!("MsgReceive_r")
     }
+}
 
-    /// Destroys the channel explicitly via `ChannelDestroy(chid)`.
-    pub fn destroy(self) -> Result<(), i32> {
-        // Intent: consume self and call ChannelDestroy(chid), mapping errors to Err(errno).
-        todo!()
+impl Drop for Channel {
+    fn drop(&mut self) {
+        // ChannelDestroy_r(self.chid); errors are ignored in Drop.
     }
 }
 
 impl ReplyToken {
-    /// Replies to the blocked client via `MsgReply(rcvid, status, msg, bytes)`.
-    pub fn reply(self, status: i64, msg: &[u8]) -> Result<(), i32> {
-        let _ = (status, msg);
-        // Intent: consume ReplyToken and call MsgReply with non-negative status and reply slice.
-        todo!()
+    /// Unblocks the client: its `MsgSend` returns `status` and receives `data`.
+    pub fn reply(self, status: u32, data: &[u8]) -> Result<()> {
+        let _ = (status, data);
+        todo!("MsgReply_r, then mem::forget(self)")
     }
 
-    /// Unblocks the client with an `errno` error code via `MsgError(rcvid, error)`.
-    pub fn error(self, errno: i32) -> Result<(), i32> {
+    /// Unblocks the client with an error: its `MsgSend` fails with `errno`.
+    pub fn error(self, errno: Errno) -> Result<()> {
         let _ = errno;
-        // Intent: consume ReplyToken and call MsgError(rcvid, errno).
-        todo!()
+        todo!("MsgError_r, then mem::forget(self)")
+    }
+
+    /// Reads part of the client's message starting at `offset` (`MsgRead`),
+    /// for messages larger than the receive buffer.
+    pub fn read_at(&self, offset: usize, buf: &mut [u8]) -> Result<usize> {
+        let _ = (offset, buf);
+        todo!("MsgRead_r")
+    }
+
+    /// The raw receive ID.
+    pub fn as_raw(&self) -> RawRcvid {
+        self.rcvid
+    }
+}
+
+impl Drop for ReplyToken {
+    fn drop(&mut self) {
+        // MsgError_r(self.rcvid, EIO): never leave a client blocked.
     }
 }

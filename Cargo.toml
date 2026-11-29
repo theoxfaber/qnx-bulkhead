@@ -2,16 +2,26 @@
 name = "qnx-ipc"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.85"
 license = "MIT"
-description = "Safe Rust wrappers for QNX 8.0 native IPC (Send/Receive/Reply) and resource-manager APIs (scaffold)"
-repository = "https://github.com/example/qnx-ipc-rs"
-keywords = ["qnx", "ipc", "resmgr", "rtos", "embedded"]
-categories = ["os", "api-bindings"]
+description = "Safe Rust bindings for QNX OS 8.0 message passing (MsgSend/MsgReceive/MsgReply) and resource managers"
+keywords = ["qnx", "ipc", "resmgr", "rtos", "microkernel"]
+categories = ["os", "api-bindings", "embedded"]
+readme = "README.md"
+# repository = set once the public repo exists
 
 [dependencies]
-# FFI / libc dependencies to be added once bindgen against QNX SDP 8.0 headers is wired up.
-# See PRIOR-ART.md regarding libc target_os = "nto" vs "qnx" on QNX SDP 8.0 rustc 1.85.1.
+# Raw ChannelCreate/MsgSend/MsgReceive/... declarations for target_os = "qnx".
+# 0.2.191 is the version inspected while designing this crate.
+libc = "0.2.191"
+
+[package.metadata.docs.rs]
+targets = ["aarch64-unknown-qnx", "x86_64-pc-qnx"]
 
 [[example]]
-name = "minimal_resmgr"
-path = "examples/minimal_resmgr.rs"
+name = "ping_pong"
+path = "examples/ping_pong.rs"
+
+[[example]]
+name = "rustecho"
+path = "examples/rustecho.rs"

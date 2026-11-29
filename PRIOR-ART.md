@@ -9,7 +9,7 @@ Before writing FFI bindings or porting infrastructure, review what already exist
 ### `qnx-crate-atlas` (`Mattbusel/qnx-crate-atlas`)
 - **Link:** https://github.com/Mattbusel/qnx-crate-atlas
 - **What it is:** An automated compatibility benchmark and fixer (`atlas`) that cross-compiles and links the **500 most-downloaded crates.io crates** against QNX SDP 8.0 (`x86_64-pc-nto-qnx800` and `aarch64-unknown-nto-qnx800`) using QNX's shipped `rustc 1.85.1` and `qcc`.
-- **Key findings & already-solved issues:**
+- **Key findings & already-solved issues** (as reported by that repo; we have not re-run its benchmark):
   - **The `nto` vs `qnx` `target_os` split:** Upstream Rust renamed QNX 8.0 targets to `*-qnx` (`target_os = "qnx"`), and `libc >= 0.2.189` follows the new name. However, the `rustc 1.85.1` shipped in QNX SDP 8.0 still reports `target_os = "nto"`, `target_env = "nto80"`. As a result, newer `libc` versions compile zero QNX 8 definitions unless patched or pinned (`libc 0.2.186` pin, or `patches/make_libc_compat.py` in `qnx-crate-atlas`).
   - **Pass rates (with `qnx-crate-atlas` patches):** 473/498 (95.0%) on `x86_64-pc-nto-qnx800` and 472/498 (94.8%) on `aarch64-unknown-nto-qnx800` (468 / 94.0% if counting `aws-lc-rs` `OPENSSL_cpuid_setup` link failure on `aarch64`).
   - **Upstream fixes landed/opened:** `bytecodealliance/target-lexicon#138` (QNX triples), `aws/aws-lc-rs#1292` (`qcc` flag fix), `aws/aws-lc#3780` (`aarch64` CPU feature detection).
@@ -51,7 +51,32 @@ Before writing FFI bindings or porting infrastructure, review what already exist
 | **QNX 8.0 Rust std / `libc` compatibility** | **Solved (with workarounds)** | `rustc 1.85.1` ships in QSC; `qnx-crate-atlas` solves `libc` `nto` vs `qnx` `target_os` mismatch and `qcc` linker config. |
 | **C/C++ open-source libraries on QNX 8.0** | **Solved** | `openqnx/oss` (990 ports) and QNX's `repo.oss.qnx.com` cover userland C/C++ deps. |
 | **Safe Rust bindings for QNX Screen** | **Solved** | Ferrous Systems' `qnxscreen` covers graphics. |
-| **Safe Rust bindings for QNX native IPC (`MsgSend`/`MsgReceive`/`MsgReply`)** | **MISSING** | Standard `libc` crate exposes raw POSIX/some QNX symbols, but there is no safe, idiomatic, QNX 8.0-verified Rust crate wrapping `ChannelCreate`, `ConnectAttach`, `MsgSend`, `MsgReceive`, `MsgReply`, `MsgError`. |
+| **Raw FFI for QNX kernel IPC** | **Exists (raw only)** | `libc` 0.2.191 `src/unix/nto/neutrino.rs` declares `ChannelCreate`, `ConnectAttach`, `MsgSend*`, `MsgReceive*`, `MsgReply*`, `MsgError`, `MsgSendPulse` (and `_r` variants) for `target_os = "qnx"`. We build on these instead of re-binding them. |
+| **Safe Rust bindings for QNX native IPC** | **MISSING** | No crate wraps those calls with ownership, reply-once guarantees, or typed pulses. |
 | **Safe Rust bindings for QNX Resource Managers (`dispatch_*`, `resmgr_*`, `iofunc_*`)** | **MISSING** | No public Rust crate wraps `dispatch_create`, `resmgr_attach`, `iofunc_func_init`, `iofunc_attr_init_sized`, `dispatch_block`/`dispatch_handler`, or safe `io_read`/`io_write` handler dispatch. |
 
 **Conclusion:** Our crate (`qnx-ipc-rs`) fills a real gap: safe, idiomatic Rust wrappers around QNX 8.0's native microkernel IPC and POSIX resource manager framework, built on top of the `qnx-crate-atlas` toolchain/linker patterns rather than reinventing them.
+
+---
+
+## 5. Verification log (2026-11-29)
+
+Checked from this machine, not copied from elsewhere:
+
+- **crates.io search** for `qnx`, `resmgr`, `msgsend`, `neutrino`: QNX hits
+  are filesystem/image parsers (`fs-qnx`, `qnx-ifs`, `qnx2fs`), Screen
+  bindings (`qnxscreen`, `qnxscreen-sys`) and `qnx-crate-atlas`. **No crate
+  wraps message passing or resource managers.**
+- **libc 0.2.191** has raw neutrino IPC declarations (see table above) and
+  supports both `target_os = "nto"` and `target_os = "qnx"`. It has **no**
+  `dispatch_*`, `resmgr_*` or `iofunc_*` declarations, so those need our
+  own bindings.
+- **Possible libc ABI mismatch, to check against SDP headers in M1:** libc
+  declares `MsgReceive` → `c_int` and `MsgReply(__rcvid: c_int, ...)`, while
+  the QNX 8.0 docs use `rcvid_t`. If `rcvid_t` is 64-bit on QNX 8.0, the libc
+  declarations truncate receive IDs. That would be an upstream libc bug, and a
+  fix PR would be a second open-source contribution from this project.
+- **rustc 1.100.0 (stable)** lists QNX 8.0 targets as `aarch64-unknown-qnx`
+  and `x86_64-pc-qnx` (`target_os = "qnx"`, `target_env = ""`). The
+  `*-nto-qnx800` names are gone upstream.
+- All URLs cited in this repo returned HTTP 200 on this date.

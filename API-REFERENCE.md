@@ -4,6 +4,8 @@ This document collects verbatim C signatures, headers, parameters, return values
 
 > **Note on `_r` variants:** QNX kernel calls in `<sys/neutrino.h>` come in two forms: the standard form (returns `-1` and sets `errno` on error) and the `_r` form (returns the negative of an `errno` value—or, where noted in the docs, a positive/non-`errno` error—without modifying `errno`). Pay close attention to the exact return semantics of each `_r` function.
 >
+> **Which bindings we use:** Section 1 functions are already declared by the `libc` crate (0.2.191, `target_os = "qnx"`); this crate calls those. Section 2 (resource-manager) APIs are not in `libc`; this crate generates bindings for them with `bindgen` from the SDP 8.0 headers and commits the output with layout tests.
+>
 > **Note on `lib_ref` vs `sys/iofunc.h`:** All functions below live in `libc` (linked automatically by `qcc`, or via `-l c`). For resource manager headers, `<sys/iofunc.h>` **must** be included before `<sys/resmgr.h>` so that `RESMGR_HANDLE_T` and `RESMGR_OCB_T` are defined properly.
 
 ---
@@ -502,4 +504,5 @@ Before writing FFI bindings against QNX SDP 8.0 headers, verify the following di
 
 1. Exact field layout and size of `iofunc_attr_t`, `iofunc_ocb_t`, `resmgr_attr_t`, `resmgr_context_t`, `dispatch_context_t`, `io_read_t`, and `io_write_t` (use `bindgen` against SDP 8.0 headers rather than hand-translating structs).
 2. Exact values of `_RESMGR_CONNECT_NFUNCS`, `_RESMGR_IO_NFUNCS`, `_NTO_SIDE_CHANNEL`, `_RESMGR_NOREPLY`, and `_FTYPE_ANY`.
-3. Whether `MsgError_r()` and `ChannelDestroy_r()` return `-errno` or `+errno` on QNX 8.0 (their doc pages say "any value from the Errors section" without the "negative of" phrasing used by `MsgSend_r()` / `MsgReply_r()`).
+3. The width of `rcvid_t` on QNX 8.0 (`libc` currently declares receive IDs as `c_int`).
+4. Whether `MsgError_r()` and `ChannelDestroy_r()` return `-errno` or `+errno` on QNX 8.0 (their doc pages say "any value from the Errors section" without the "negative of" phrasing used by `MsgSend_r()` / `MsgReply_r()`).

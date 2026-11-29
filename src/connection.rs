@@ -1,40 +1,55 @@
-//! Client-side QNX 8.0 connection and message-sending primitives.
+//! Client side of QNX synchronous message passing.
 //!
-//! This module will hold safe RAII wrappers around:
-//! - `ConnectAttach` / `ConnectDetach` (`Connection`)
-//! - `MsgSend` (`Connection::send`)
+//! Wraps `ConnectAttach_r`, `ConnectDetach_r`, `MsgSend_r` and `MsgSendPulse_r`.
 
-use crate::channel::ChannelId;
+use crate::channel::Channel;
+use crate::error::Result;
 
-/// Raw QNX connection identifier (`int coid`).
-pub type ConnectionId = i32;
-
-/// Owned handle to a client connection attached to a server channel.
-///
-/// Dropping `Connection` will call `ConnectDetach(coid)`.
+/// An owned connection to a channel. Dropping it calls `ConnectDetach`.
 #[derive(Debug)]
 pub struct Connection {
-    _coid: ConnectionId,
+    coid: i32,
 }
 
 impl Connection {
-    /// Attaches a side-channel connection to `(pid, chid)` via `ConnectAttach(0, pid, chid, _NTO_SIDE_CHANNEL, flags)`.
-    pub fn attach(pid: i32, chid: ChannelId, flags: i32) -> Result<Self, i32> {
-        let _ = (pid, chid, flags);
-        // Intent: call ConnectAttach(0, pid, chid, _NTO_SIDE_CHANNEL, flags) and wrap coid in Connection.
-        todo!()
+    /// Connects to channel `chid` owned by process `pid`.
+    ///
+    /// Always allocates from the side-channel ID space (`_NTO_SIDE_CHANNEL`)
+    /// so the connection can never collide with a POSIX file descriptor, and
+    /// sets `_NTO_COF_CLOEXEC`.
+    pub fn attach(pid: i32, chid: i32) -> Result<Self> {
+        let _ = (pid, chid);
+        todo!("ConnectAttach_r(0, pid, chid, _NTO_SIDE_CHANNEL, _NTO_COF_CLOEXEC)")
     }
 
-    /// Sends a synchronous message and awaits the server's reply via `MsgSend`.
-    pub fn send(&self, send_buf: &[u8], reply_buf: &mut [u8]) -> Result<i64, i32> {
-        let _ = (send_buf, reply_buf);
-        // Intent: call MsgSend(coid, send_buf, reply_buf) and return the server's reply status or Err(errno).
-        todo!()
+    /// Connects to a channel owned by this process.
+    pub fn to_local(channel: &Channel) -> Result<Self> {
+        Self::attach(0, channel.id())
     }
 
-    /// Detaches the connection explicitly via `ConnectDetach(coid)`.
-    pub fn detach(self) -> Result<(), i32> {
-        // Intent: consume self and call ConnectDetach(coid), mapping errors to Err(errno).
-        todo!()
+    /// Sends `msg`, blocks until the server replies, and returns the server's
+    /// status. Reply bytes are written into `reply`.
+    ///
+    /// If the server answers with `MsgError`, this returns that `Errno`.
+    pub fn send(&self, msg: &[u8], reply: &mut [u8]) -> Result<u32> {
+        let _ = (msg, reply);
+        todo!("MsgSend_r")
+    }
+
+    /// Sends a non-blocking pulse with a user code (`0..=127`).
+    pub fn send_pulse(&self, priority: i32, code: i8, value: i32) -> Result<()> {
+        let _ = (priority, code, value);
+        todo!("MsgSendPulse_r")
+    }
+
+    /// The raw connection ID.
+    pub fn id(&self) -> i32 {
+        self.coid
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        // ConnectDetach_r(self.coid); errors are ignored in Drop.
     }
 }
