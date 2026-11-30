@@ -26,7 +26,7 @@ WORKDIR /home/${USER_NAME}
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly-2026-11-29 \
         --component rust-src --component clippy --component rustfmt
 ENV PATH=/home/${USER_NAME}/.cargo/bin:${PATH}
-# bindgen generates src/sys/resmgr_aarch64.rs from the SDP headers (bindgen/generate.sh).
+# libclang is needed by build.rs, which generates the resmgr FFI from the SDP headers.
 RUN cargo install bindgen-cli --locked --version 0.73.2
 
 # Load the SDP environment in every interactive shell when it is mounted.

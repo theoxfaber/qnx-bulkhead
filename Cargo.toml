@@ -15,6 +15,11 @@ readme = "README.md"
 # 0.2.191 is the version inspected while designing this crate.
 libc = "0.2.191"
 
+[build-dependencies]
+# Generates the resmgr FFI from the builder's own SDP headers (see build.rs).
+# `runtime` loads libclang at build time; only used for aarch64-unknown-qnx.
+bindgen = { version = "=0.73.2", default-features = false, features = ["runtime", "prettyplease"] }
+
 [package.metadata.docs.rs]
 targets = ["aarch64-unknown-qnx"]
 

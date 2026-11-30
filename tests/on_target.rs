@@ -117,7 +117,7 @@ fn write_errno(path: &str, data: &[u8]) -> Option<i32> {
 }
 
 // I/O message numbers from <sys/iomsg.h> (SDP 8.0; same values as the
-// bindgen output in src/resmgr/ffi_aarch64.rs).
+// bindgen output that build.rs generates).
 const IO_WRITE: u16 = 258;
 const IO_READ64: u16 = 286;
 const IO_WRITE64: u16 = 287;

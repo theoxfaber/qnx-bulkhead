@@ -117,3 +117,11 @@ predefine the macros QNX's gcc does. Fix: pass the values reported by
 __unix__ __unix __ELF__`). The resulting layouts were then checked against
 `qcc` on the target (`phase1/resmgr-layout.c`); all sizes/offsets used match.
 Generated for **aarch64le only**; x86_64 has not been generated or run.
+
+**Since 2026-11-30 the bindings are generated at build time by `build.rs`**
+(bindgen crate 0.73.2, same allowlists and `-D` flags, libclang 18 in
+qnx-build) from the builder's own `$QNX_TARGET/usr/include`, and are no longer
+committed: QNX's header notice forbids distributing "any work that includes all
+or part of this software" without a licence. Building for QNX therefore needs
+libclang as well as `qcc`. `bindgen/generate.sh` still writes a copy to
+`target/bindgen/` for inspection.

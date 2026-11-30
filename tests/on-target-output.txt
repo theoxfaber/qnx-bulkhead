@@ -1,6 +1,6 @@
-# cargo test on QNX 8.0 aarch64le (8.0.0 QEMU_virt), 2026-11-29T23:06Z
+# cargo test on QNX 8.0 aarch64le (8.0.0 QEMU_virt), 2026-11-30T13:06Z
 
-## qnx_bulkhead (qnx_bulkhead-72d714a7a92cb239)
+## qnx_bulkhead (qnx_bulkhead-0b7e54ba0ad78c5d)
 
 running 5 tests
 test error::tests::check_status_accepts_both_error_signs ... ok
@@ -12,7 +12,7 @@ test sys::layout::struct_sizes_match_sdp_8_0_headers ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 
-## on_target (on_target-a713b33867565647)
+## on_target (on_target-2d78928dae94f3cf)
 
 running 17 tests
 test append_goes_to_the_end ... ok
@@ -33,7 +33,7 @@ test stat_reports_device_size_and_mode ... ok
 test write_claiming_more_than_it_carries_is_ebadmsg ... ok
 test write_then_read_back ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
 
 # test binaries run: 2 of 2

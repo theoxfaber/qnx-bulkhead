@@ -1,5 +1,5 @@
 /* qcc's (gcc's) view of the resmgr structs the Rust trampolines touch.
- * Compared against the sizes/offsets clang computed for ffi_aarch64.rs. */
+ * Compared against the sizes/offsets clang computes for the build.rs bindings. */
 #include <sys/iofunc.h>
 #include <sys/resmgr.h>
 #include <sys/dispatch.h>

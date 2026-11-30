@@ -28,7 +28,7 @@ Voiceover: synthetic voice (Kokoro-82M, voice "af_heart", Apache-2.0 model,
 run locally with kokoro-onnx, MIT). Music: original, made for this video.
 Sound effects: CC0 recordings from Freesound (list below).
 
-Code: <repository link, once public> (MIT). Evidence for every claim:
+Code: https://github.com/theoxfaber/qnx-bulkhead (MIT). Evidence for every claim:
 PROOF.md. Full fault study: compare/FAULTS.md.
 
 Built for the QNX Global Hackathon 2026. Emulated targets only (QEMU); no

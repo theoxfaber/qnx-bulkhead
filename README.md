@@ -57,7 +57,7 @@ target (including QNX x86_64, untested) `resmgr::Builder::attach` returns
   startup ([pi4/README.md](pi4/README.md)). Emulated board only, no hardware.
 - **For judges:** [PROOF.md](PROOF.md) maps each claim to the code and the
   verbatim on-target output line; `python3 tools/check-proof.py` re-checks
-  all 58 quotes.
+  all 65 quotes.
 - **Prior work:** [jakethehoffer/qnx-ipc](https://github.com/jakethehoffer/qnx-ipc)
   covers more of message passing (x86_64); see
   [PRIOR-ART.md](PRIOR-ART.md#4-existing-rust-work-on-qnx-native-ipc).
@@ -196,7 +196,7 @@ every problem hit along the way: [ENVIRONMENT.md](ENVIRONMENT.md).
 myQNX login and the QNX EULA)
 
 ```sh
-git clone <this repo> qnx-bulkhead && cd qnx-bulkhead
+git clone https://github.com/theoxfaber/qnx-bulkhead qnx-bulkhead && cd qnx-bulkhead
 docker/create-container.sh                 # build + start the qnx-build container
 docker/run.sh phase0/qsc-setup.sh          # QNX Software Center, licence, SDP 8.0 -> ~/qnx800
 docker/run.sh phase0/install-packages.sh   # QEMU virt BSP, virtio drivers, mkqnximage 0.6
@@ -277,11 +277,12 @@ src/
   sys.rs            private FFI: libc + header-correct rcvid_t shim
   resmgr/           Builder, Device trait, ResourceManager
     imp_qnx.rs      trampolines + dispatch loop (QNX aarch64le)
-    ffi_aarch64.rs  bindgen output (generated, aarch64le only)
+    (ffi)           generated at build time by build.rs from your SDP headers
 examples/           ping_pong, rcvid_width (libc#5552 evidence), rustecho, fault_device
 tests/on_target.rs  integration tests that run on the QNX target
 docker/             lean build container, create-container.sh, run.sh
-bindgen/            wrapper.h + generate.sh for the resmgr bindings
+build.rs            generates the resmgr FFI from $QNX_TARGET headers (not shipped)
+bindgen/            wrapper.h (used by build.rs) + generate.sh (inspect the bindings)
 phase0/             environment: QSC/SDP setup, QEMU image, boot, ssh, C hello
 phase1/             Rust hello, rcvid probe, ABI/layout checks, run-on-target.sh
 phase2/             rustecho demo, client-check.c, run-on-target.sh
