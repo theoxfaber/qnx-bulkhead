@@ -20,7 +20,8 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 BG, BAR, FG, DIM = (13, 17, 23), (30, 36, 46), (220, 226, 234), (125, 135, 150)
 PROMPT_QNX, PROMPT_MAC, HL, HL_BG = (94, 210, 150), (120, 170, 255), (255, 206, 84), (58, 46, 14)
-PAD, BAR_H = 36, 56
+SCALE = int(os.environ.get("CLIP_SCALE", "1"))  # 2 = double-resolution render for close-ups
+PAD, BAR_H = 36 * SCALE, 56 * SCALE
 MAX_GAP, TYPE_CPS, MAX_TYPE, END_HOLD = 0.6, 32, 1.6, 8.0
 
 steps = []
@@ -38,7 +39,7 @@ while size > 20 and "TERM_FONT" not in os.environ:
     size -= 1
 MONO = ImageFont.truetype(f"{FONTS}/JetBrainsMono-Regular.ttf", size)
 MONO_B = ImageFont.truetype(f"{FONTS}/JetBrainsMono-Bold.ttf", size)
-TITLE = ImageFont.truetype(f"{FONTS}/Inter-SemiBold.ttf", 22)
+TITLE = ImageFont.truetype(f"{FONTS}/Inter-Bold.ttf", 22 * SCALE)
 LINE_H = int(size * 1.55)
 ROWS = (H - BAR_H - 2 * PAD) // LINE_H
 where = ("root@qnx  -  QNX OS 8.0 aarch64le (QEMU)" if any(s[0] == "qnx# " for s in steps)
@@ -50,9 +51,10 @@ def frame(rows, cursor=False):
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, BAR_H], fill=BAR)
     for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
-        d.ellipse([22 + i * 30, BAR_H / 2 - 8, 38 + i * 30, BAR_H / 2 + 8], fill=c)
+        k = SCALE
+        d.ellipse([(22 + i * 30) * k, BAR_H / 2 - 8 * k, (38 + i * 30) * k, BAR_H / 2 + 8 * k], fill=c)
     tw = d.textlength(where, font=TITLE)
-    d.text(((W - tw) / 2, BAR_H / 2 - 14), where, font=TITLE, fill=DIM)
+    d.text(((W - tw) / 2, BAR_H / 2 - 14 * SCALE), where, font=TITLE, fill=DIM)
     y = BAR_H + PAD
     vis = rows[-ROWS:]
     for k, (kind, text) in enumerate(vis):
@@ -121,11 +123,11 @@ with open(lst, "w") as f:
     for p, d in frames:
         f.write(f"file '{p}'\nduration {d:.3f}\n")
     f.write(f"file '{frames[-1][0]}'\n")
-out = f"video/assets/clips/{sid}.mp4"
+out = f"video/assets/clips/{sid}{os.environ.get('CLIP_SUFFIX', '')}.mp4"
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
                 "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "16", "-preset", "medium",
                 "-movflags", "+faststart", out], check=True)
 total = sum(d for _, d in frames)
-with open(f"video/assets/clips/{sid}.events.json", "w") as f:
+with open(f"video/assets/clips/{sid}{os.environ.get('CLIP_SUFFIX', '')}.events.json", "w") as f:
     json.dump({"clip": out, "duration": round(total, 3), "events": events}, f, indent=1)
 print(f"{out}: {W}x{H}, font {size}px, {total:.2f}s (incl. {END_HOLD:.0f}s end hold)")

@@ -1,0 +1,46 @@
+{
+ "clip": "video/assets/clips/rust@2x.mp4",
+ "duration": 16.612,
+ "events": [
+  [
+   0.4,
+   "cmd",
+   "qb-start fault_device /dev/fault_rs"
+  ],
+  [
+   2.344,
+   "out",
+   "fault_device started (pid 2646038)"
+  ],
+  [
+   2.844,
+   "cmd",
+   "fault-probe write /dev/fault_rs panic"
+  ],
+  [
+   4.501,
+   "out",
+   "write: errno 5 (Input/output error)"
+  ],
+  [
+   5.001,
+   "cmd",
+   "qb-alive fault_device"
+  ],
+  [
+   6.152,
+   "out",
+   "fault_device: still running"
+  ],
+  [
+   6.652,
+   "cmd",
+   "fault-probe read /dev/fault_rs"
+  ],
+  [
+   8.072,
+   "out",
+   "read: ok \"ok\""
+  ]
+ ]
+}

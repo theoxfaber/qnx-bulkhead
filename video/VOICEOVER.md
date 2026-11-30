@@ -1,4 +1,27 @@
-# Voiceover script (record your own voice, or keep captions only)
+# Voiceover
+
+## Launch cut (`video/launch/`): synthetic voice, as rendered
+
+Kokoro-82M, voice `af_heart` (see DESCRIPTION.md for licences and provenance).
+The exact lines are in `video/launch/vo.py`:
+
+| Scene | Line | Evidence |
+| :--- | :--- | :--- |
+| title | "Meet qnx-bulkhead. Safe Rust services for QNX OS 8.0." | README |
+| problem | "In a car or a factory, many programs share one QNX service. If its device code crashes, every one of them loses it." | C footage (`server is gone`, next client `ENOENT`) |
+| compare | "Here is the same bug, in C and in Rust. In C, the service is gone. In Rust, that one request fails, and the service keeps serving." | footage; PROOF §5 |
+| built | "qnx-bulkhead turns a Rust type into a real device file. Ordinary shell commands become QNX messages, and QNX's own permissions still apply." | footage; PROOF §3–4 |
+| study | "We measured nine bugs on the target, in three builds. C contained one. Rust contained four. Built with panic set to abort: none." | compare/FAULTS.md |
+| limits | "Rust is not magic. Stack overflows, infinite loops, unsafe code and running out of memory still take a service down. We publish those too." | FAULTS.md |
+| pi4 | "And the same tests pass on QEMU's Raspberry Pi 4 board model." | PROOF §8 |
+| proof | "Every claim links to code and to real output, and a script checks every quote." | PROOF.md, tools/check-proof.py |
+| outro | "qnx-bulkhead. Open source. MIT licensed." | LICENSE |
+
+To use your own voice instead, record these lines (one WAV per scene, same file
+names in `video/launch/public/audio/vo/`) and re-run the render step of `build.sh`
+(and `vo_words.py`, so visuals re-sync to your timing).
+
+## First cut (`video/edit/`): script for recording your own voice
 
 Timed to `video/edit/timeline.txt` (video length 1:33). About 2.5 words per
 second fits each window. Every line says only what that scene shows or what

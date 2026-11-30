@@ -1,0 +1,17 @@
+{
+ "bpm": 124,
+ "fps": 30,
+ "coldopen_cuts_beats": [0, 1, 2],
+ "scenes": [
+  {"id": "coldopen", "beats": 10},
+  {"id": "title", "beats": 14},
+  {"id": "problem", "beats": 20},
+  {"id": "compare", "beats": 20},
+  {"id": "built", "beats": 26},
+  {"id": "study", "beats": 20},
+  {"id": "limits", "beats": 22},
+  {"id": "pi4", "beats": 10},
+  {"id": "proof", "beats": 12},
+  {"id": "outro", "beats": 12}
+ ]
+}
